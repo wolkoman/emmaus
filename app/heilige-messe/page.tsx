@@ -1,4 +1,6 @@
 import { Banner1 } from "@/app/banner1";
+import { RECORDING_LINKED_UNTIL } from "@/app/carlo/livestream";
+import { UntilLivestreamEnds } from "@/app/UntilLivestreamEnds";
 import { ErrBoundary } from "@/app/(shared)/ErrBoundary";
 import { Links } from "@/app/(shared)/Links";
 import { ContentHero, SectionIntro } from "@/components/ContentPage";
@@ -156,6 +158,24 @@ function Visit() {
   );
 }
 
+function Livestream() {
+  return (
+    <section className="pt-24 lg:pt-32">
+      <SectionIntro title="Die Messe im Livestream">
+        Am 21. November haben wir die Heilige Messe zu Ehren des Heiligen Carlo
+        Acutis mit seiner Mutter Antonia Salzano Acutis live übertragen. Die
+        Aufzeichnung können Sie weiterhin ansehen.
+      </SectionIntro>
+      <Link
+        href="/carlo"
+        className="text-emmaus mt-6 inline-flex items-center gap-1.5 text-lg font-semibold hover:underline"
+      >
+        Zur Aufzeichnung <ArrowRight className="size-4" />
+      </Link>
+    </section>
+  );
+}
+
 export default function HeiligeMessePage() {
   return (
     <Site responsive={false}>
@@ -187,6 +207,11 @@ export default function HeiligeMessePage() {
       <Responsive>
         <FirstVisit />
         <Visit />
+        <UntilLivestreamEnds
+          during={<Livestream />}
+          after={null}
+          until={RECORDING_LINKED_UNTIL}
+        />
         <div className="pb-24 lg:pb-32" />
       </Responsive>
     </Site>

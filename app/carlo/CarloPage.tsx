@@ -1,10 +1,7 @@
-import { Button } from "@/components/ui/button";
 import Site from "@/components/Site";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ReactNode } from "react";
-import { PiArrowRightBold, PiArrowSquareOutBold } from "react-icons/pi";
 import {
   carloPath,
   formatDateParts,
@@ -15,17 +12,11 @@ import {
   LiveLang,
 } from "./i18n";
 import { LiveStatus } from "./LiveStatus";
-import {
-  FILM_STARTS,
-  LIVESTREAM,
-  MEETING_START,
-  ROUTE_URL,
-  TICKET_URL,
-} from "./livestream";
+import { FILM_STARTS, LIVESTREAM, MEETING_START } from "./livestream";
 
 export function carloMetadata(lang: LiveLang): Metadata {
   const text = LIVE_TEXT[lang];
-  const description = `${text.lead} ${formatDay(LIVESTREAM.start, lang)}.`;
+  const description = `${text.thanksLead} ${formatDay(LIVESTREAM.start, lang)}.`;
   return {
     title: `${text.heading} – Pfarre Emmaus am Wienerberg`,
     description,
@@ -51,7 +42,7 @@ export function CarloPage({ lang }: { lang: LiveLang }) {
   const text = LIVE_TEXT[lang];
   const { programme } = text;
   const date = formatDateParts(LIVESTREAM.start, lang);
-  const [beforeMother, afterMother] = text.lead.split(text.mother);
+  const [beforeMother, afterMother] = text.thanksLead.split(text.mother);
   return (
     <Site responsive={false} dark>
       <div
@@ -78,7 +69,7 @@ export function CarloPage({ lang }: { lang: LiveLang }) {
           </h1>
           <p className="mt-6 max-w-3xl text-2xl leading-snug lg:text-3xl">
             {afterMother === undefined ? (
-              text.lead
+              text.thanksLead
             ) : (
               <>
                 {beforeMother}
@@ -91,7 +82,19 @@ export function CarloPage({ lang }: { lang: LiveLang }) {
           </p>
           <LanguageLinks lang={lang} className="mt-6 flex sm:hidden" />
 
-          <div className="mt-12 grid gap-8 md:grid-cols-[auto_1fr] md:gap-0 lg:mt-16">
+          <h2 className="mt-12 text-3xl font-bold lg:mt-16 lg:text-4xl">
+            {text.recordingHeading}
+          </h2>
+          <div className="mt-6">
+            <LiveStatus
+              lang={lang}
+              start={LIVESTREAM.start}
+              streamUrl={LIVESTREAM.streamUrl}
+              recordingUrl={LIVESTREAM.recordingUrl}
+            />
+          </div>
+
+          <div className="mt-20 grid gap-8 md:grid-cols-[auto_1fr] md:gap-0 lg:mt-28">
             <div className="md:border-r md:border-white/30 md:pr-12">
               <div className="text-3xl capitalize lg:text-4xl">
                 {date.weekday}
@@ -105,8 +108,6 @@ export function CarloPage({ lang }: { lang: LiveLang }) {
                 time={formatTime(LIVESTREAM.start, lang)}
                 title={programme.mass}
                 place={programme.parish}
-                note={programme.massNote}
-                live={text.live}
               />
               <ProgrammeItem
                 time={formatTime(MEETING_START, lang)}
@@ -119,80 +120,8 @@ export function CarloPage({ lang }: { lang: LiveLang }) {
                 )}
                 title={programme.film}
                 place={programme.cinema}
-              >
-                {TICKET_URL ? (
-                  <>
-                    <a href={TICKET_URL} target="_blank" rel="noreferrer">
-                      <Button size="lg" className={ticketButton}>
-                        {text.tickets.link} <PiArrowSquareOutBold />
-                      </Button>
-                    </a>
-                    <p className="mt-3 max-w-xl text-base text-white/80">
-                      {text.tickets.howTo}
-                    </p>
-                  </>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button
-                      size="lg"
-                      disabled
-                      aria-describedby="tickets-soon"
-                      className={ticketButton}
-                    >
-                      {text.tickets.link} <PiArrowRightBold />
-                    </Button>
-                    <span
-                      id="tickets-soon"
-                      role="tooltip"
-                      className="relative rounded-md bg-[#aadcd8] px-3 py-1.5 text-xs text-[#2b6265]"
-                    >
-                      <span className="absolute top-1/2 -left-1 size-2.5 -translate-y-1/2 rotate-45 rounded-[2px] bg-[#aadcd8]" />
-                      {text.tickets.soon}
-                    </span>
-                  </div>
-                )}
-              </ProgrammeItem>
+              />
             </div>
-          </div>
-
-          <h2 className="mt-20 text-3xl font-bold lg:mt-28 lg:text-4xl">
-            {text.practical.heading}
-          </h2>
-          <div className="mt-6 grid gap-8 text-lg md:grid-cols-2 md:gap-12 lg:text-xl">
-            <div>
-              <h3 className="font-semibold text-[#aadcd8]">
-                {text.practical.registrationTitle}
-              </h3>
-              <p className="mt-2">{text.practical.registration}</p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-[#aadcd8]">
-                {text.practical.routeTitle}
-              </h3>
-              <p className="mt-2">{text.practical.route}</p>
-              <a
-                href={ROUTE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-block"
-              >
-                <Button size="lg" className={ticketButton}>
-                  {text.practical.routeLink} <PiArrowSquareOutBold />
-                </Button>
-              </a>
-            </div>
-          </div>
-
-          <h2 className="mt-20 text-3xl font-bold lg:mt-28 lg:text-4xl">
-            {text.livestreamHeading}
-          </h2>
-          <div className="mt-6">
-            <LiveStatus
-              lang={lang}
-              start={LIVESTREAM.start}
-              streamUrl={LIVESTREAM.streamUrl}
-              recordingUrl={LIVESTREAM.recordingUrl}
-            />
           </div>
         </div>
       </div>
@@ -200,37 +129,15 @@ export function CarloPage({ lang }: { lang: LiveLang }) {
   );
 }
 
-const ticketButton =
-  "bg-white px-4 text-base font-semibold text-[#2b6265] hover:bg-white/85";
-
-function ProgrammeItem(props: {
-  time: string;
-  title: string;
-  place: string;
-  note?: string;
-  live?: string;
-  children?: ReactNode;
-}) {
+function ProgrammeItem(props: { time: string; title: string; place: string }) {
   return (
     <div className="contents">
       <div className="font-semibold whitespace-pre-line text-[#aadcd8] tabular-nums">
         {props.time}
       </div>
       <div>
-        <div>
-          {props.title}
-          {props.live && (
-            <span className="ml-2 inline-flex items-center gap-1.5 align-middle text-sm font-semibold tracking-wide text-[#aadcd8] uppercase">
-              <span className="size-2 rounded-full bg-[#aadcd8]" />
-              {props.live}
-            </span>
-          )}
-        </div>
+        <div>{props.title}</div>
         <div className="text-base text-white/70 italic">{props.place}</div>
-        {props.note && (
-          <div className="text-base text-white/70 italic">{props.note}</div>
-        )}
-        {props.children && <div className="mt-4">{props.children}</div>}
       </div>
     </div>
   );

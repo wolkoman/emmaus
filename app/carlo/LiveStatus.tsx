@@ -24,9 +24,11 @@ export function LiveStatus(props: {
 
   if (now === undefined) return <Countdown lang={lang} />;
   if (now >= start + LIVESTREAM_ENDS_AFTER)
-    return <Ended lang={lang} url={props.recordingUrl} />;
+    return (
+      <Stream url={props.recordingUrl} label={LIVE_TEXT[lang].recording} />
+    );
   if (props.streamUrl && now >= start - EMBED_LEAD)
-    return <Stream lang={lang} url={props.streamUrl} />;
+    return <Stream url={props.streamUrl} label={LIVE_TEXT[lang].openStream} />;
   if (now >= start) return <StartingSoon lang={lang} />;
   return <Countdown lang={lang} remaining={start - now} />;
 }
@@ -140,7 +142,7 @@ function StartingSoon({ lang }: { lang: LiveLang }) {
   );
 }
 
-function Stream({ lang, url }: { lang: LiveLang; url: string }) {
+function Stream({ url, label }: { url: string; label: string }) {
   const embedUrl = youTubeEmbedUrl(url);
   return (
     <div className="flex flex-col gap-4">
@@ -157,25 +159,8 @@ function Stream({ lang, url }: { lang: LiveLang; url: string }) {
         </Player>
       )}
       <div className="text-center">
-        <LinkButton href={url}>{LIVE_TEXT[lang].openStream}</LinkButton>
+        <LinkButton href={url}>{label}</LinkButton>
       </div>
-    </div>
-  );
-}
-
-function Ended({ lang, url }: { lang: LiveLang; url: string }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <Placeholder>
-        <p className="text-2xl font-bold sm:text-4xl">
-          {LIVE_TEXT[lang].thanks}
-        </p>
-      </Placeholder>
-      {url && (
-        <div className="text-center">
-          <LinkButton href={url}>{LIVE_TEXT[lang].recording}</LinkButton>
-        </div>
-      )}
     </div>
   );
 }

@@ -18,9 +18,5 @@ export const MEETING_START = "2026-11-21T16:00:00Z";
 // The cinema added the 19:20 screening in a second room after 19:00 sold out.
 export const FILM_STARTS = ["2026-11-21T18:00:00Z", "2026-11-21T18:20:00Z"];
 
-/** Ticket shop for the film premiere; while empty the page says tickets are coming soon. */
-export const TICKET_URL = "https://www.megaplex.at/film/gasometer/carlo-acutis";
-
-/** Public transport route from the parish to the cinema (Google Maps directions URL). */
-export const ROUTE_URL =
-  "https://www.google.com/maps/dir/?api=1&origin=Tesarekplatz%202%2C%201100%20Wien&destination=Hollywood%20Megaplex%20Gasometer%2C%20Guglgasse%2011%2C%201110%20Wien&travelmode=transit";
+/** Until then (6 December, Vienna) the homepage and /heilige-messe still point to the recording. */
+export const RECORDING_LINKED_UNTIL = "2026-12-05T23:00:00Z";

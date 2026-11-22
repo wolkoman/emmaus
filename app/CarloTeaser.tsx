@@ -1,23 +1,18 @@
-import { formatDay, formatTime, LIVE_TEXT } from "@/app/carlo/i18n";
+import { formatDay, LIVE_TEXT } from "@/app/carlo/i18n";
 import { LIVESTREAM } from "@/app/carlo/livestream";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
 import { PiArrowRightBold } from "react-icons/pi";
 
-/**
- * Homepage banner right below the hero that points visitors to /carlo.
- * Kept short on purpose: programme, tickets and directions live on /carlo only.
- */
+/** Homepage banner right below the hero that thanks visitors and points to the recording on /carlo. */
 export function CarloTeaser() {
   const text = LIVE_TEXT.de;
-  const [beforeMother, afterMother] = text.lead.split(text.mother);
-
   return (
     <section
       aria-labelledby="carlo-teaser-heading"
       // 62rem is the content width of <Responsive> below (max-w-5xl minus its px-4).
-      className="mx-auto mt-6 grid w-full max-w-[62rem] overflow-hidden rounded-xl bg-[#2b6265] text-white shadow-lg md:grid-cols-[14rem_1fr]"
+      className="mx-auto mt-6 grid w-full max-w-[62rem] overflow-hidden rounded-xl border border-black/5 bg-white/70 shadow-sm backdrop-blur-sm md:grid-cols-[14rem_1fr]"
     >
       <Link
         href="/carlo"
@@ -35,34 +30,21 @@ export function CarloTeaser() {
       </Link>
 
       <div className="flex flex-col items-start gap-2 p-5 lg:px-6">
-        <div className="font-semibold text-[#aadcd8]">
-          {formatDay(LIVESTREAM.start, "de")}, ab{" "}
-          {formatTime(LIVESTREAM.start, "de")} Uhr
+        <div className="text-emmaus font-semibold">
+          {formatDay(LIVESTREAM.start, "de")}
         </div>
         <h2
           id="carlo-teaser-heading"
-          className="text-2xl leading-tight font-bold tracking-tight text-balance italic lg:text-3xl"
+          className="text-lg font-semibold text-balance"
         >
           <Link href="/carlo" className="hover:underline">
             {text.motto}
           </Link>
         </h2>
-        <p className="text-lg leading-snug">
-          {afterMother === undefined ? (
-            text.lead
-          ) : (
-            <>
-              {beforeMother}
-              <span className="font-semibold text-[#aadcd8]">
-                {text.mother}
-              </span>
-              {afterMother}
-            </>
-          )}
-        </p>
+        <p className="text-base lg:text-lg">{text.thanksLead}</p>
         <Link href="/carlo" className="mt-1">
-          <Button className="bg-white px-3 text-base font-semibold text-[#2b6265] hover:bg-white/85">
-            Alle Infos <PiArrowRightBold />
+          <Button>
+            {text.recording} <PiArrowRightBold />
           </Button>
         </Link>
       </div>

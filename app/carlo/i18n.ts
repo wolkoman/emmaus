@@ -63,7 +63,9 @@ type LiveText = {
   startsHere: string;
   startingSoon: string;
   openStream: string;
-  thanks: string;
+  /** Replaces `lead` now that the event is over. */
+  thanksLead: string;
+  recordingHeading: string;
   recording: string;
   /** Shown site-wide to visitors whose browser prefers this language; German has none. */
   banner?: { text: string; link: string };
@@ -114,7 +116,9 @@ export const LIVE_TEXT: Record<LiveLang, LiveText> = {
     startsHere: "Er startet hier kurz vor Beginn der Hl. Messe.",
     startingSoon: "Der Livestream beginnt in Kürze",
     openStream: "Stream in neuem Fenster öffnen",
-    thanks: "Danke fürs Mitfeiern",
+    thanksLead:
+      "Danke an alle, die mit uns und Antonia Salzano Acutis gefeiert haben, in der Kirche und im Livestream!",
+    recordingHeading: "Aufzeichnung der Hl. Messe",
     recording: "Aufzeichnung ansehen",
   },
   en: {
@@ -161,7 +165,9 @@ export const LIVE_TEXT: Record<LiveLang, LiveText> = {
     startsHere: "It will start here shortly before Mass begins.",
     startingSoon: "The livestream is about to start",
     openStream: "Open the stream in a new window",
-    thanks: "Thank you for celebrating with us",
+    thanksLead:
+      "Thank you to everyone who celebrated with us and Antonia Salzano Acutis, in church and on the livestream!",
+    recordingHeading: "Recording of the Holy Mass",
     recording: "Watch the recording",
     banner: {
       text: "On Saturday, 21 November, at 16:00 we will livestream a Holy Mass with the mother of Saint Carlo Acutis, celebrated partly in English.",
@@ -212,7 +218,9 @@ export const LIVE_TEXT: Record<LiveLang, LiveText> = {
     startsHere: "Inizierà qui poco prima della Messa.",
     startingSoon: "La diretta sta per iniziare",
     openStream: "Apri la diretta in una nuova finestra",
-    thanks: "Grazie per aver celebrato con noi",
+    thanksLead:
+      "Grazie a tutti coloro che hanno celebrato con noi e con Antonia Salzano Acutis, in chiesa e in diretta streaming!",
+    recordingHeading: "Registrazione della Santa Messa",
     recording: "Guarda la registrazione",
     banner: {
       text: "Sabato 21 novembre alle 16:00 trasmetteremo in diretta una Santa Messa con la madre di San Carlo Acutis, celebrata in parte in italiano.",
@@ -263,7 +271,9 @@ export const LIVE_TEXT: Record<LiveLang, LiveText> = {
     startsHere: "Započet će ovdje nešto prije početka mise.",
     startingSoon: "Prijenos uživo uskoro počinje",
     openStream: "Otvori prijenos u novom prozoru",
-    thanks: "Hvala što ste slavili s nama",
+    thanksLead:
+      "Hvala svima koji su slavili s nama i s Antonijom Salzano Acutis, u crkvi i putem prijenosa uživo!",
+    recordingHeading: "Snimka svete mise",
     recording: "Pogledajte snimku",
     banner: {
       text: "U subotu, 21. studenoga, u 16 sati uživo prenosimo svetu misu, dijelom na hrvatskom jeziku, s majkom svetog Carla Acutisa.",

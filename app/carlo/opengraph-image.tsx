@@ -37,7 +37,7 @@ export default async function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ fontSize: 44, lineHeight: 1.2 }}>
-            {LIVE_TEXT.de.lead}
+            {LIVE_TEXT.de.thanksLead}
           </div>
           <div style={{ fontSize: 44, fontWeight: 700 }}>
             {formatDay(LIVESTREAM.start, "de")}
