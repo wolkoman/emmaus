@@ -82,6 +82,11 @@ export const LiturgyNotification = ({
               </Button>
             </Section>
 
+            <Text style={{ ...styles.paragraph, fontSize: "13px" }}>
+              Der Link ist 90 Tage gültig. Danach ist eine Anmeldung auf
+              emmaus.wien nötig.
+            </Text>
+
             <Text style={styles.paragraph}>
               Im Namen unserer Gemeinde möchten wir uns herzlich für Deinen
               engagierten und wertvollen Dienst während unserer Gottesdienste

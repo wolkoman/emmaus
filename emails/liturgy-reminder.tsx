@@ -67,6 +67,12 @@ export const LiturgyReminder = ({
               </Section>
             ))}
 
+            <Text style={styles.paragraph}>
+              Solltest Du verhindert sein, ist ein Abmelden über das System
+              jetzt zu kurzfristig. Bitte nimm in diesem Fall direkt mit dem
+              Priester oder der Messnerin Kontakt auf.
+            </Text>
+
             <Text style={styles.paragraph}>Vielen Dank für Deinen Dienst!</Text>
 
             <Text style={styles.paragraph}>Beste Grüße!</Text>
@@ -76,7 +82,8 @@ export const LiturgyReminder = ({
               <Link href={settingsLink} style={styles.readingLink}>
                 Meine Dienste
               </Link>{" "}
-              kannst Du sie abschalten.
+              kannst Du sie abschalten. Der Link ist 90 Tage gültig, danach ist
+              eine Anmeldung auf emmaus.wien nötig.
             </Text>
           </Section>
         </Container>
