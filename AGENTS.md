@@ -72,3 +72,11 @@
   legible in the stream; 32px is the agreed minimum).
   Pages only render server state; OBS, the ATEM and other systems are server
   modules (`broadcast/server/`), see the README's "How it fits together".
+- PGR-Wahl 2027 (`/pgr-wahl`): the election card in "Über uns"
+  (`ELECTION_SITE` in `components/nav/AboutItems.tsx`) and the homepage card
+  (`app/PgrWahlTeaser.tsx`) are code, not PocketBase sites; remove both after
+  7 March 2027. The Kundmachung and Einverständniserklärung are built from
+  `docs/pgr-wahl/*.html` with headless Chrome (`--print-to-pdf
+  --no-pdf-header-footer`) and uploaded with `doppler run -- node
+  docs/pgr-wahl/upload.mjs <pdf>`; PocketBase renames the file on every
+  upload, so paste the printed URL into `app/pgr-wahl/content.ts`.

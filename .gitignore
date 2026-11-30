@@ -51,3 +51,6 @@ node_modules/
 
 # Broadcast media (large, not ours to redistribute)
 /broadcast/public/media/
+
+# built from the HTML next to them and served from PocketBase
+docs/pgr-wahl/*.pdf

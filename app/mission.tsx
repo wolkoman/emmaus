@@ -22,6 +22,7 @@ import { PiArrowRightBold } from "react-icons/pi";
 import { RiExternalLinkLine } from "react-icons/ri";
 import { ErrBoundary } from "./(shared)/ErrBoundary";
 import { LIVESTREAM } from "./carlo/livestream";
+import { PgrWahlTeaser } from "./PgrWahlTeaser";
 import { UntilLivestreamEnds } from "./UntilLivestreamEnds";
 
 async function FeaturedEvents() {
@@ -221,6 +222,7 @@ export async function WelcomeAndFeatured() {
             </Card>
           }
         />
+        <PgrWahlTeaser />
       </div>
     </div>
   );
