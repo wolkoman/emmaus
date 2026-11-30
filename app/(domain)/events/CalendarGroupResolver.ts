@@ -13,6 +13,7 @@ export function getGroupFromEvent(
     sum.includes("hochamt") && CalendarGroup.Messe,
     sum.includes("messe") && CalendarGroup.Messe,
     sum.includes("mette") && CalendarGroup.Messe,
+    sum.includes("rorate") && CalendarGroup.Messe,
     sum.includes("firmung") &&
       !sum.includes("anmeldung") &&
       !sum.includes("info") &&
