@@ -37,10 +37,13 @@ export const userStore = createStore(
     },
     (set, get) => ({
       setJwt: async (jwt: string) => {
-        if (get().loading) return;
         set((state) => ({ ...state, loading: true }));
-        const { person } = await storeJwt(jwt);
-        set({ person: person, loaded: true, loading: false });
+        try {
+          const { person } = await storeJwt(jwt);
+          set({ person: person, loaded: true });
+        } finally {
+          set({ loading: false });
+        }
       },
       login: (data: { username: string; password: string }) => {
         if (get().loading) return Promise.resolve();

@@ -32,6 +32,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [disabled, setDisabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [linkFailed, setLinkFailed] = useState(false);
   const [user, _login, setJwt] = useUserStore((state) => [
     state.person,
     state.login,
@@ -47,12 +48,20 @@ export function LoginPage() {
     }
   }, [user, router, setData]);
   useEffect(() => {
-    if (searchParams.has("jwt")) setJwt(searchParams.get("jwt")!).then(onLogin);
+    if (!searchParams.has("jwt")) return;
+    setJwt(searchParams.get("jwt")!).then(onLogin, (e) => {
+      setLinkFailed(true);
+      setError(
+        e?.code === "ERR_JWT_EXPIRED"
+          ? "Dieser Anmeldelink ist abgelaufen. Bitte melden Sie sich hier an oder verwenden Sie den Link aus einer neueren E-Mail."
+          : "Dieser Anmeldelink ist ungültig. Bitte melden Sie sich hier an.",
+      );
+    });
   }, [searchParams]);
   // Covers both a fresh form login and arriving here while already logged in.
   useEffect(() => {
-    if (user && !searchParams.has("jwt")) onLogin();
-  }, [user]);
+    if (user && (!searchParams.has("jwt") || linkFailed)) onLogin();
+  }, [user, linkFailed]);
 
   function onLogin() {
     setDisabled(true);
@@ -95,6 +104,9 @@ export function LoginPage() {
 
   const buttonDisabled =
     data.username.length === 0 || data.password.length === 0;
+
+  if (searchParams.has("jwt") && !linkFailed)
+    return <p role="status">Sie werden angemeldet …</p>;
 
   return (
     <form
