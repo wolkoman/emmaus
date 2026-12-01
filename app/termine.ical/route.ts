@@ -21,7 +21,7 @@ export async function GET() {
     const calendar: ICalCalendar = ical({
       name: "Pfarre Emmaus - Termine",
       description: "Öffentlicher Terminkalender der Pfarre Emmaus",
-      timezone: "Europe/Vienna",
+      // No timezone: with one, plain Dates are written in server time without "Z".
       ttl: 3600, // Cache for 1 hour
       url: "https://emmaus.wien/termine.ical",
     });
