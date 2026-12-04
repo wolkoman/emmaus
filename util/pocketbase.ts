@@ -1,4 +1,5 @@
 import PocketBase from "pocketbase";
+import { Agent } from "undici";
 import type { TypedPocketBase } from "@/pb/pocketbase-types";
 
 /**
@@ -17,6 +18,26 @@ import type { TypedPocketBase } from "@/pb/pocketbase-types";
 const PB_URL = process.env.POCKETBASE_URL;
 const PB_ADMIN_EMAIL = process.env.PB_ADMIN_EMAIL;
 const PB_ADMIN_PASSWORD = process.env.PB_ADMIN_PASSWORD;
+
+const databaseOrigin = "https://db.emmaus.wien";
+const databaseAgent = new Agent({
+  connect: { minVersion: "TLSv1.3", ecdhCurve: "X25519MLKEM768" },
+});
+databaseAgent.once("connect", () => {
+  console.info("PocketBase connected with the X25519MLKEM768-only TLS 1.3 client");
+});
+
+export function createPocketBaseClient(baseUrl: string): TypedPocketBase {
+  const client = new PocketBase(baseUrl) as TypedPocketBase;
+  client.autoCancellation(false);
+  if (new URL(baseUrl).origin === databaseOrigin) {
+    client.beforeSend = (url, options) => ({
+      url,
+      options: { ...options, dispatcher: databaseAgent },
+    });
+  }
+  return client;
+}
 
 // The cached client is reused for the lifetime of the server process.
 // Superuser tokens are valid for ~14 days and processes (Vercel lambdas,
@@ -43,10 +64,7 @@ async function getAuthedClient(): Promise<TypedPocketBase> {
   const existing = globalThis.__emmausPb;
   if (existing) return existing;
 
-  const client = new PocketBase(PB_URL) as TypedPocketBase;
-  // Don't auto-cancel in-flight requests — server-side, each call is independent
-  // and the default behavior of aborting previous requests is SDK client-oriented.
-  client.autoCancellation(false);
+  const client = createPocketBaseClient(PB_URL);
 
   if (!PB_ADMIN_EMAIL || !PB_ADMIN_PASSWORD) {
     throw new Error(
@@ -95,8 +113,7 @@ async function getAuthedClient(): Promise<TypedPocketBase> {
  */
 export async function pbAuthSuperuser(identity: string, password: string) {
   if (!PB_URL) throw new Error("POCKETBASE_URL is not set.");
-  const client = new PocketBase(PB_URL) as TypedPocketBase;
-  client.autoCancellation(false);
+  const client = createPocketBaseClient(PB_URL);
   try {
     const res = await client
       .collection("_superusers")
