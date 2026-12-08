@@ -46,7 +46,7 @@ Follow these steps to set up your development environment:
 | `prd` | synced to Vercel Production |
 | `prd_cluster` | inherits `prd`, adds cluster-only keys (`GITHUB_TOKEN` for PB backups); written to the eco cluster by `deploy/sync-secrets.sh` |
 
-Change secrets in Doppler only. Vercel picks them up via the Doppler integration (redeploy to apply); for the cluster run `./deploy/sync-secrets.sh`. GitHub Actions secrets (`KUBECONFIG_B64`, `CRON_SECRET`) are still set in the repo settings.
+Change secrets in Doppler only. Vercel picks them up via the Doppler integration (redeploy to apply); for the cluster run `./deploy/sync-secrets.sh`. The GitHub Actions secret `KUBECONFIG_B64` is still set in the repo settings.
 
 The application will be available at http://localhost:3000.
 

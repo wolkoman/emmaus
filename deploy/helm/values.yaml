@@ -47,3 +47,9 @@ siteCrons:
     - name: mail-digest
       schedule: "0 7 * * *"
       path: /api/cron/mail-digest
+    - name: liturgy-reminders
+      schedule: "0 17 * * *"
+      path: /api/cron/liturgy-reminders
+    - name: daily-stats
+      schedule: "0 8 * * *"
+      path: /redaktion/stats/cron

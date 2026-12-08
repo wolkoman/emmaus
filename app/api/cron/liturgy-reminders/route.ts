@@ -14,7 +14,7 @@ const REMINDED_POSITIONS = [
   CpLiturgyRosterPosition.READER2,
 ];
 
-// Triggered daily by .github/workflows/liturgy-reminders-cron.yml.
+// Triggered daily by the liturgy-reminders CronJob (siteCrons in deploy/helm/values.yaml).
 export async function GET(request: Request) {
   if (
     request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
