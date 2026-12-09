@@ -1,5 +1,6 @@
 import { Links } from "@/app/(shared)/Links";
 import { AppShell } from "@/components/intern/AppShell";
+import { PageDescription } from "@/components/intern/AppUI";
 import { cn } from "@/util/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,7 +66,7 @@ export function InternPage(props: {
         )}
       >
         {props.description && (
-          <p className="text-black/60 print:hidden">{props.description}</p>
+          <PageDescription>{props.description}</PageDescription>
         )}
         {props.children}
       </div>

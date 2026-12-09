@@ -3,7 +3,7 @@ import { formatDate } from "@/app/(shared)/Localization";
 import { resolveUserFromServer } from "@/app/(shared)/UserHandler";
 import { extractArticleLength } from "@/app/redaktion/artikel/[articleId]/Format";
 import { AppShell } from "@/components/intern/AppShell";
-import { AppCard, PageHeading } from "@/components/intern/AppUI";
+import { AppCard, PageDescription } from "@/components/intern/AppUI";
 import { Button } from "@/components/ui/button";
 import {
   CpPaperArticles,
@@ -31,6 +31,7 @@ export async function ArticleReadOnlyPage(props: {
   return (
     <AppShell
       title="Emmausbote"
+      pageTitle={props.article.name}
       // Authors open this page from a shared link without an account.
       backHref={
         isEditor
@@ -49,19 +50,14 @@ export async function ArticleReadOnlyPage(props: {
       }
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-        <PageHeading
-          title={props.article.name}
-          description={
-            <>
-              {props.article.author} · {props.project.name} · Redaktionsschluss{" "}
-              {formatDate(props.project.deadline, {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-              })}
-            </>
-          }
-        />
+        <PageDescription>
+          {props.article.author} · {props.project.name} · Redaktionsschluss{" "}
+          {formatDate(props.project.deadline, {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          })}
+        </PageDescription>
 
         <AppCard className="p-6 text-lg whitespace-pre-wrap sm:p-10">
           {text || <span className="text-black/40">Noch kein Text.</span>}

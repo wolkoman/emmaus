@@ -1,5 +1,5 @@
 import { FileInfo, Folder } from "@/app/(shared)/ResourceAPI";
-import { PageHeading } from "@/components/intern/AppUI";
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import React, { Suspense } from "react";
 import { BaseGallery } from "./BaseGallery";
 import { GalleryInfo } from "./GalleryInfo";
@@ -25,22 +25,18 @@ export function GalleryView({
 }: GalleryViewProps) {
   return (
     <div className="mx-auto flex max-w-7xl flex-col px-4 py-8">
-      <div className="mb-4">
-        <PageHeading
-          title={
-            <span className="flex items-center gap-3">
-              <Suspense fallback={<Shadow>Kirchenevent 2025</Shadow>}>
-                {folderPromise.then((folder) => (
-                  <>
-                    <span>{folder.name}</span>
-                    {editable && <RenameFolderDialog folder={folder} />}
-                  </>
-                ))}
-              </Suspense>
-            </span>
-          }
-        />
-      </div>
+      <AppPageTitle>
+        <span className="flex min-w-0 items-center gap-2">
+          <Suspense fallback={<Shadow>Kirchenevent 2025</Shadow>}>
+            {folderPromise.then((folder) => (
+              <>
+                <span className="truncate">{folder.name}</span>
+                {editable && <RenameFolderDialog folder={folder} />}
+              </>
+            ))}
+          </Suspense>
+        </span>
+      </AppPageTitle>
 
       {showInfo && (
         <Suspense

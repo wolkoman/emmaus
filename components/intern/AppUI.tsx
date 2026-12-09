@@ -37,6 +37,24 @@ export function PageHeading(props: {
   );
 }
 
+/**
+ * One muted line about the page, for pages whose title is in the header
+ * (AppPageTitle); actions can sit beside it.
+ */
+export function PageDescription(props: {
+  children?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+      {props.children && <p className="text-black/60">{props.children}</p>}
+      {props.actions && (
+        <div className="ml-auto flex flex-wrap gap-2">{props.actions}</div>
+      )}
+    </div>
+  );
+}
+
 /** Heading of a group on the canvas, e.g. above a card. */
 export function SectionHeading(props: {
   title: ReactNode;

@@ -29,6 +29,7 @@ export async function GoogleDocArticlePage(props: {
   return (
     <AppShell
       title="Emmausbote"
+      pageTitle={props.article.name}
       backHref={
         isEditor
           ? Links.ProjektplattformProjekt(props.project._id)

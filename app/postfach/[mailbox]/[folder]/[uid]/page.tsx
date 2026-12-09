@@ -7,12 +7,12 @@ import { STATUS_LABELS, StatusIcon } from "@/app/postfach/StatusIcon";
 import {
   AppCard,
   ContentLoading,
-  PageHeading,
   SectionHeading,
 } from "@/components/intern/AppUI";
 import { readMail } from "@/domain/mail/imap";
 import { isMailFolder, MAIL_FOLDERS } from "@/domain/mail/mailboxes";
 import { AddressObject, ParsedMail } from "mailparser";
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { listChangesForMail } from "@/domain/mail/mail-list-repo";
@@ -48,6 +48,8 @@ async function Mail(props: { params: Params }) {
 
   const sender = mail.headers.get("x-emmaus-sender");
   const facts: [string, string | undefined][] = [
+    // The header truncates the subject; here it's readable in full.
+    ["Betreff", mail.subject],
     ["Von", mail.from?.text],
     ["An", addressText(mail.to)],
     ["Cc", addressText(mail.cc)],
@@ -57,7 +59,7 @@ async function Mail(props: { params: Params }) {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6 px-4 py-8 lg:px-8">
-      <PageHeading title={mail.subject || "(kein Betreff)"} />
+      <AppPageTitle>{mail.subject || "(kein Betreff)"}</AppPageTitle>
       {folder === "posteingang" && (
         <AppCard className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
           <span className="flex items-center gap-2 text-sm font-medium">

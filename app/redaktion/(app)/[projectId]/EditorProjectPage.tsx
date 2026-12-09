@@ -9,9 +9,10 @@ import {
 } from "@/components/intern/AppTable";
 import {
   AppCard,
-  PageHeading,
+  PageDescription,
   SectionHeading,
 } from "@/components/intern/AppUI";
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import { cn } from "@/util/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,27 +82,26 @@ export async function EditorProjectPage(props: { projectId: string }) {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeading
-          title={`Projekt ${project.name}`}
-          description={
-            project.deadline &&
-            `Redaktionsschluss ${formatDate(project.deadline, {
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-            })}`
-          }
-        />
-        <div className="flex gap-2">
-          <a href={pbArticlesUrl} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline">
-              <PiTable /> Artikel verwalten
-            </Button>
-          </a>
-          <CreateArticleDialog projectId={props.projectId} />
-        </div>
-      </div>
+      <AppPageTitle>Projekt {project.name}</AppPageTitle>
+      <PageDescription
+        actions={
+          <>
+            <a href={pbArticlesUrl} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline">
+                <PiTable /> Artikel verwalten
+              </Button>
+            </a>
+            <CreateArticleDialog projectId={props.projectId} />
+          </>
+        }
+      >
+        {project.deadline &&
+          `Redaktionsschluss ${formatDate(project.deadline, {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          })}`}
+      </PageDescription>
 
       {project.pdfUrl && (
         <section>
