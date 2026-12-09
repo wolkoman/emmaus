@@ -14,6 +14,7 @@ import {
 } from "react";
 import {
   LETTER_AUTHOR,
+  LETTER_PORTRAIT,
   LETTER_TITLE,
   sanitizeLetterHtml,
 } from "@/app/monatsblatt/letter";
@@ -54,9 +55,6 @@ interface FlowContext {
 }
 
 const Ctx = createContext<FlowContext | null>(null);
-
-/** Face crop of /personal/zvonko.png (from the high-res original in PB). */
-const LETTER_PORTRAIT = "/personal/zvonko-portrait.jpg";
 
 /** False while a letter flow above is still measuring (see EventsFlow). */
 export function useLetterFlowSettled(): boolean {

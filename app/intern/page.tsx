@@ -2,9 +2,22 @@ import { Links } from "@/app/(shared)/Links";
 import { resolveUserFromServer } from "@/app/(shared)/UserHandler";
 import { Loading } from "@/components/Loading";
 import { AppHeaderLink } from "@/components/intern/AppShell";
-import { APP_CARD_LINK, PageHeading } from "@/components/intern/AppUI";
+import {
+  APP_CARD_LINK,
+  AppCard,
+  PageHeading,
+  SectionHeading,
+} from "@/components/intern/AppUI";
 import { InternPage } from "@/components/intern/InternLayout";
 import { cn } from "@/util/utils";
+import { formatDate } from "@/app/(shared)/Localization";
+import { MonthlyData } from "@/app/monatsblatt/editor/store";
+import { fetchPublishedMonthly } from "@/app/monatsblatt/fetchMonthly.server";
+import {
+  LETTER_PORTRAIT,
+  LETTER_TITLE,
+  sanitizeLetterHtml,
+} from "@/app/monatsblatt/letter";
 import { internAreas } from "@/components/nav/intern-areas";
 import { DynamicPiIcon } from "@/components/nav/NavigationItem";
 import { CpPerson } from "@/util/cockpit.generated";
@@ -76,7 +89,49 @@ async function InternHome() {
           </Link>
         ))}
       </div>
+
+      <Suspense fallback={null}>
+        <PastorLetter />
+      </Suspense>
     </div>
+  );
+}
+
+/** The letter of the current published Monatsblatt; nothing without one. */
+async function PastorLetter() {
+  const issue = await fetchPublishedMonthly();
+  const letter = (issue?.data as MonthlyData | undefined)?.letter;
+  if (!issue || !letter?.text.trim()) return null;
+
+  return (
+    <section>
+      <SectionHeading
+        title={LETTER_TITLE}
+        description={`Aus dem Monatsblatt ${formatDate(`${issue.month}-01`, { month: "long", year: "numeric" })}`}
+      />
+      <AppCard className="flex flex-col gap-4 p-5 sm:flex-row sm:gap-6 sm:p-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={LETTER_PORTRAIT}
+          alt=""
+          className="size-14 shrink-0 rounded-full object-cover sm:size-20"
+        />
+        <div className="flex max-w-prose flex-col gap-4">
+          <div
+            className="[&_p+p]:mt-3"
+            dangerouslySetInnerHTML={{
+              __html: sanitizeLetterHtml(letter.text),
+            }}
+          />
+          <Link
+            href={Links.Monatsblatt}
+            className="text-emmaus inline-flex items-center gap-1 self-start text-sm font-semibold hover:underline"
+          >
+            Zum Monatsblatt <PiArrowRight />
+          </Link>
+        </div>
+      </AppCard>
+    </section>
   );
 }
 

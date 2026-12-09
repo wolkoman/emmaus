@@ -7,8 +7,9 @@ import sanitize from "sanitize-html";
  */
 
 export const LETTER_TITLE = "Wort des Pfarrers";
-/** Fixed like the portrait in LetterFlow.tsx. */
 export const LETTER_AUTHOR = "Pfarrer Dr. Zvonko Brezovski";
+/** Face crop of /personal/zvonko.png (from the high-res original in PB). */
+export const LETTER_PORTRAIT = "/personal/zvonko-portrait.jpg";
 
 export function sanitizeLetterHtml(html: string): string {
   return sanitize(html, {
