@@ -1,5 +1,5 @@
 import { Links } from "@/app/(shared)/Links";
-import { AppCard, PageHeading } from "@/components/intern/AppUI";
+import { AppCard, PageDescription } from "@/components/intern/AppUI";
 import { Button } from "@/components/ui/button";
 import { CpPaperArticles, CpPaperProjects } from "@/util/cockpit.generated";
 import { cn } from "@/util/utils";
@@ -40,10 +40,9 @@ export function AuthorArticleView(props: {
       )}
 
       <div className="flex flex-col gap-3">
-        <PageHeading
-          title={props.article.name}
-          description={`Ihr Beitrag für den Emmausboten ${props.project.name}`}
-        />
+        <PageDescription>
+          Ihr Beitrag für den Emmausboten {props.project.name}
+        </PageDescription>
         <p className="flex flex-wrap items-center gap-2 text-sm">
           Abgabe bis <span className="font-semibold">{deadline.date}</span>
           <span

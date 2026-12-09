@@ -6,11 +6,12 @@ import {
   AppTableHeader,
   AppTableRow,
 } from "@/components/intern/AppTable";
-import { ContentLoading, PageHeading } from "@/components/intern/AppUI";
+import { ContentLoading, PageDescription } from "@/components/intern/AppUI";
 import { listMails } from "@/domain/mail/imap";
 import { isMailFolder, MAIL_FOLDERS } from "@/domain/mail/mailboxes";
 import { cn } from "@/util/utils";
 import Link from "next/link";
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { StatusIcon } from "@/app/postfach/StatusIcon";
@@ -40,16 +41,14 @@ async function Folder(props: { params: Params }) {
 
   return (
     <div className="flex flex-col gap-6 px-4 py-8 lg:px-8">
-      <PageHeading
-        title={MAIL_FOLDERS[folder].title}
-        description={
-          sent
-            ? mailbox.address
-            : open === 0
-              ? "Alle E-Mails sind beantwortet oder erledigt."
-              : `${open} ${open === 1 ? "E-Mail wartet" : "E-Mails warten"} auf Antwort.`
-        }
-      />
+      <AppPageTitle>{MAIL_FOLDERS[folder].title}</AppPageTitle>
+      <PageDescription>
+        {sent
+          ? mailbox.address
+          : open === 0
+            ? "Alle E-Mails sind beantwortet oder erledigt."
+            : `${open} ${open === 1 ? "E-Mail wartet" : "E-Mails warten"} auf Antwort.`}
+      </PageDescription>
       {mails.length === 0 ? (
         <p className="text-black/60">Keine E-Mails.</p>
       ) : (

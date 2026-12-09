@@ -1,6 +1,6 @@
 import { Links } from "@/app/(shared)/Links";
 import { CopyArticleLinkButton } from "@/app/redaktion/CopyArticleLinkButton";
-import { AppCard, AppFact, PageHeading } from "@/components/intern/AppUI";
+import { AppCard, AppFact, PageDescription } from "@/components/intern/AppUI";
 import { Button } from "@/components/ui/button";
 import { CpPaperArticles, CpPaperProjects } from "@/util/cockpit.generated";
 import Link from "next/link";
@@ -21,27 +21,27 @@ export function EditorArticleView(props: {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeading
-          title={props.article.name}
-          description={`${props.project.name} · ${length.pages}`}
-        />
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={`https://docs.google.com/document/d/${props.article.gid}/edit`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Button>
-              <PiPencilSimple /> Google Doc öffnen
-            </Button>
-          </a>
-          <CopyArticleLinkButton
-            articleId={props.article._id}
-            label="Link für Autor:in kopieren"
-          />
-        </div>
-      </div>
+      <PageDescription
+        actions={
+          <>
+            <a
+              href={`https://docs.google.com/document/d/${props.article.gid}/edit`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button>
+                <PiPencilSimple /> Google Doc öffnen
+              </Button>
+            </a>
+            <CopyArticleLinkButton
+              articleId={props.article._id}
+              label="Link für Autor:in kopieren"
+            />
+          </>
+        }
+      >
+        {props.project.name} · {length.pages}
+      </PageDescription>
 
       <AppCard className="flex flex-col divide-y divide-neutral-100 px-6">
         <AppFact label="Status">

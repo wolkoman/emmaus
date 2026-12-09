@@ -2,9 +2,10 @@ import {
   APP_CARD_LINK,
   AppCard,
   AppFact,
-  PageHeading,
+  PageDescription,
   SectionHeading,
 } from "@/components/intern/AppUI";
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import { cn } from "@/util/utils";
 import Link from "next/link";
 import { ReactNode } from "react";
@@ -19,10 +20,10 @@ import {
 export default function ResourcenPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8">
-      <PageHeading
-        title="Marke & Vorlagen"
-        description="Logo, Farbe und Vorlagen für alles, was die Pfarre nach außen zeigt."
-      />
+      <AppPageTitle>Marke & Vorlagen</AppPageTitle>
+      <PageDescription>
+        Logo, Farbe und Vorlagen für alles, was die Pfarre nach außen zeigt.
+      </PageDescription>
 
       <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
         <AppCard className="grid place-items-center p-8">

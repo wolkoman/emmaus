@@ -2,16 +2,24 @@ import { Links } from "@/app/(shared)/Links";
 import { cn } from "@/util/utils";
 import Link from "next/link";
 import { ContentLoading } from "@/components/intern/AppUI";
+import {
+  AppHeaderTitle,
+  PAGE_TITLE_SLOT,
+} from "@/components/intern/AppPageTitle";
 import { ReactNode } from "react";
 
 /**
  * Full-screen frame of every internal app (Mein Bereich, Liturgische Dienste,
  * Monatsblatt, tools): fixed header, the page scrolls on a grey canvas below.
  * The header is a 1fr/auto/1fr grid so `center` stays centred whatever the
- * sides hold; on phones `center` moves to a second row.
+ * sides hold; on phones `center` moves to a second row. The page title
+ * follows the app name there (`pageTitle`, or AppPageTitle from a page under
+ * a shared layout), not as a heading in the scrolling content.
  */
 export function AppShell(props: {
   title: string;
+  /** What this page shows (article, folder), after the app name. */
+  pageTitle?: ReactNode;
   /** Where the logo leads; Mein Bereich itself points to the homepage. */
   backHref?: string;
   /** Tooltip of the logo link, when `backHref` isn't one of the defaults. */
@@ -49,6 +57,10 @@ export function AppShell(props: {
               {props.menu}
             </>
           )}
+          {props.pageTitle && (
+            <AppHeaderTitle>{props.pageTitle}</AppHeaderTitle>
+          )}
+          <span id={PAGE_TITLE_SLOT} className="contents" />
         </div>
         {/* Phones have no room beside menu and actions: the switch gets its own row. */}
         {props.center && (

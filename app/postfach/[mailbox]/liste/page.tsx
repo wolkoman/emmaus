@@ -5,11 +5,12 @@ import { ListEditor } from "@/app/postfach/ListEditor";
 import {
   AppCard,
   ContentLoading,
-  PageHeading,
+  PageDescription,
   SectionHeading,
 } from "@/components/intern/AppUI";
 import { getMailList, recentListChanges } from "@/domain/mail/mail-list-repo";
 import Link from "next/link";
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -34,10 +35,11 @@ async function List(props: { params: Params }) {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6 px-4 py-8 lg:px-8">
-      <PageHeading
-        title={mailbox.list.title}
-        description="Neue E-Mails werden alle 10 Minuten automatisch eingearbeitet. Die Liste lässt sich hier jederzeit von Hand ändern."
-      />
+      <AppPageTitle>{mailbox.list.title}</AppPageTitle>
+      <PageDescription>
+        Neue E-Mails werden alle 10 Minuten automatisch eingearbeitet. Die Liste
+        lässt sich hier jederzeit von Hand ändern.
+      </PageDescription>
       <ListEditor
         key={list.updated}
         mailbox={mailbox.slug}

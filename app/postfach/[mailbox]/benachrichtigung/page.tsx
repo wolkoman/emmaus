@@ -1,7 +1,8 @@
+import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import { Links } from "@/app/(shared)/Links";
 import { requireMailbox } from "@/app/postfach/access";
 import { NotifyEditor } from "@/app/postfach/NotifyEditor";
-import { ContentLoading, PageHeading } from "@/components/intern/AppUI";
+import { ContentLoading, PageDescription } from "@/components/intern/AppUI";
 import { getMailList } from "@/domain/mail/mail-list-repo";
 import { Suspense } from "react";
 
@@ -25,10 +26,8 @@ async function Notify(props: { params: Params }) {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6 px-4 py-8 lg:px-8">
-      <PageHeading
-        title="Benachrichtigung"
-        description={`Diese Adressen bekommen jeden Morgen eine Übersicht der E-Mails an ${mailbox.address}, die noch auf Antwort warten. Ist nichts offen, wird nichts verschickt.`}
-      />
+      <AppPageTitle>Benachrichtigung</AppPageTitle>
+      <PageDescription>{`Diese Adressen bekommen jeden Morgen eine Übersicht der E-Mails an ${mailbox.address}, die noch auf Antwort warten. Ist nichts offen, wird nichts verschickt.`}</PageDescription>
       <NotifyEditor mailbox={mailbox.slug} addresses={list.notify} />
     </div>
   );
