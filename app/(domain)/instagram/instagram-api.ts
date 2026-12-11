@@ -63,6 +63,97 @@ export async function fetchRecentMedia(token: string, limit: number) {
   return page.data;
 }
 
+export interface MediaSummary {
+  id: string;
+  media_type: InstagramMediaType;
+  /** FEED, REELS or STORY. */
+  media_product_type: string;
+  permalink?: string;
+  timestamp: string;
+}
+
+const SUMMARY_FIELDS = "id,media_type,media_product_type,permalink,timestamp";
+
+/** Newest first; up to 100 posts. */
+export async function fetchMediaSummaries(token: string) {
+  const accountId = await instagramAccountId(token);
+  const page = await call<{ data: MediaSummary[] }>(`/${accountId}/media`, {
+    fields: SUMMARY_FIELDS,
+    limit: "100",
+    access_token: token,
+  });
+  return page.data;
+}
+
+/** Stories that are live right now. */
+export async function fetchLiveStories(token: string) {
+  const accountId = await instagramAccountId(token);
+  const page = await call<{ data: MediaSummary[] }>(`/${accountId}/stories`, {
+    fields: SUMMARY_FIELDS,
+    access_token: token,
+  });
+  return page.data;
+}
+
+export async function fetchFollowersCount(token: string) {
+  const accountId = await instagramAccountId(token);
+  const user = await call<{ followers_count: number }>(`/${accountId}`, {
+    fields: "followers_count",
+    access_token: token,
+  });
+  return user.followers_count;
+}
+
+interface InsightsResponse {
+  data: {
+    name: string;
+    total_value?: { value: number };
+    values?: { value: number }[];
+  }[];
+}
+
+/** Metrics Meta leaves out (no data) are missing from the result. */
+function insightValues(response: InsightsResponse) {
+  const result: Record<string, number> = {};
+  for (const metric of response.data) {
+    const value = metric.total_value?.value ?? metric.values?.[0]?.value;
+    if (typeof value === "number") result[metric.name] = value;
+  }
+  return result;
+}
+
+/** Account totals between two instants, e.g. one day. */
+export async function fetchAccountInsights(
+  token: string,
+  metrics: readonly string[],
+  since: Date,
+  until: Date,
+) {
+  const accountId = await instagramAccountId(token);
+  const response = await call<InsightsResponse>(`/${accountId}/insights`, {
+    metric: metrics.join(","),
+    period: "day",
+    metric_type: "total_value",
+    since: String(Math.floor(since.getTime() / 1000)),
+    until: String(Math.floor(until.getTime() / 1000)),
+    access_token: token,
+  });
+  return insightValues(response);
+}
+
+/** Lifetime totals of a post or story. */
+export async function fetchMediaInsights(
+  token: string,
+  mediaId: string,
+  metrics: readonly string[],
+) {
+  const response = await call<InsightsResponse>(`/${mediaId}/insights`, {
+    metric: metrics.join(","),
+    access_token: token,
+  });
+  return insightValues(response);
+}
+
 /**
  * A still image for the post: the cover for videos and reels, the first
  * slide for carousels. Undefined when Instagram withholds the media (it does

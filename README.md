@@ -88,6 +88,21 @@ local development), from the repo folder:
 The token doesn't expire. It stops working when it is revoked or the system
 user loses access to the assets; then generate a new one the same way.
 
+Insights are stored in PocketBase, because Meta returns account numbers only
+for a recent window and story numbers only while the story is live:
+
+- `emmaus-instagram-insights` (daily, 05:40) writes account totals for the
+  last three days to `instagram_account_days` (Meta can be up to 48 hours
+  late, so each day is rewritten until it settles; `followers` is set only
+  for the day before the run) and each post's lifetime totals for posts up to
+  60 days old to `instagram_media_days`, one row per post and day.
+- `emmaus-instagram-stories` (hourly) writes the latest totals of every live
+  story to `instagram_stories`. Stories with fewer than 5 viewers have no
+  insights.
+
+Meta no longer offers account profile views; `profile_links_taps` is the
+closest metric.
+
 ## Project Structure
 
 - `/app` - Main application code with route-based organization
