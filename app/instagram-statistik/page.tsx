@@ -16,6 +16,7 @@ import {
   SectionHeading,
 } from "@/components/intern/AppUI";
 import { InternPage } from "@/components/intern/InternLayout";
+import { TrendDay, WeekTrend } from "./WeekTrend";
 import { CpPersonCompetences } from "@/util/cockpit.generated";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -75,9 +76,16 @@ async function Summary() {
     listLatestPostInsights(),
     listStoriesSince(weekAgo),
   ]);
-  const week = days.slice(0, 7);
+  const byDay = new Map(days.map((day) => [day.day, day]));
+  const week = lastSevenDays().map((day) => ({ day, stored: byDay.get(day) }));
   const sum = (key: "reach" | "views" | "total_interactions") =>
-    week.reduce((total, day) => total + day[key], 0);
+    week.reduce((total, { stored }) => total + (stored?.[key] ?? 0), 0);
+  const trend: TrendDay[] = week.map(({ day, stored }) => ({
+    label: dateTime(`${day}T12:00:00Z`, { day: "2-digit", month: "2-digit" }),
+    reach: stored?.reach ?? null,
+    views: stored?.views ?? null,
+    total_interactions: stored?.total_interactions ?? null,
+  }));
   const followers = days.find((day) => day.followers > 0)?.followers;
 
   if (days.length === 0 && posts.length === 0) {
@@ -99,6 +107,14 @@ async function Summary() {
           value={sum("total_interactions")}
         />
       </div>
+
+      <section>
+        <SectionHeading
+          title="Verlauf, 7 Tage"
+          description="Tage ohne gespeicherte Zahlen bleiben leer."
+        />
+        <WeekTrend days={trend} />
+      </section>
 
       <section>
         <SectionHeading
@@ -211,6 +227,18 @@ async function Summary() {
       )}
     </div>
   );
+}
+
+/** The seven Vienna days up to yesterday, oldest first. */
+function lastSevenDays() {
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Vienna",
+  });
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - 7 + index);
+    return date.toISOString().slice(0, 10);
+  });
 }
 
 function Figure(props: { label: string; value: number | undefined }) {
