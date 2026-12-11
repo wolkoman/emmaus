@@ -79,10 +79,11 @@ Setup as it is now (December 2026):
 
 To get a token: Business Settings > Systemnutzer > `website-sync` > "Token
 generieren", pick the app, expiry "Nie", tick the permissions above, and put
-the token into Doppler as `INSTAGRAM_ACCESS_TOKEN` (`prd`), from the repo
-folder:
+the token into Doppler as `INSTAGRAM_ACCESS_TOKEN` in `prd` and `dev` (for
+local development), from the repo folder:
 
     doppler secrets set INSTAGRAM_ACCESS_TOKEN --config prd
+    doppler secrets set INSTAGRAM_ACCESS_TOKEN --config dev
 
 The token doesn't expire. It stops working when it is revoked or the system
 user loses access to the assets; then generate a new one the same way.
