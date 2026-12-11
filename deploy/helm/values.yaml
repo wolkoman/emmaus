@@ -53,6 +53,12 @@ siteCrons:
     - name: instagram-sync
       schedule: "23 * * * *"
       path: /api/cron/instagram-sync
+    - name: instagram-insights
+      schedule: "40 5 * * *"
+      path: /api/cron/instagram-insights
+    - name: instagram-stories
+      schedule: "53 * * * *"
+      path: /api/cron/instagram-stories
     - name: daily-stats
       schedule: "0 8 * * *"
       path: /redaktion/stats/cron

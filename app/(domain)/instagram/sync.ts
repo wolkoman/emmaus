@@ -12,7 +12,7 @@ import {
 /** How many of the newest posts are kept in PocketBase. */
 const KEEP = 12;
 
-async function downloadImage(url: string | undefined) {
+export async function downloadImage(url: string | undefined) {
   if (!url) return undefined;
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) return undefined;
