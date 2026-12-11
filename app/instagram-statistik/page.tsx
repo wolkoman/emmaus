@@ -4,6 +4,8 @@ import {
   listAccountDays,
   listLatestPostInsights,
   listStoriesSince,
+  MediaPreview,
+  mediaPreviews,
 } from "@/domain/instagram/instagram-repo";
 import {
   AppTable,
@@ -16,6 +18,7 @@ import {
   SectionHeading,
 } from "@/components/intern/AppUI";
 import { InternPage } from "@/components/intern/InternLayout";
+import { ReachDot, ReachDots } from "./ReachDots";
 import { TrendDay, WeekTrend } from "./WeekTrend";
 import { CpPersonCompetences } from "@/util/cockpit.generated";
 import type { Metadata } from "next";
@@ -39,6 +42,12 @@ export default function InstagramStatistikPage() {
     </InternPage>
   );
 }
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Posts are snapshotted up to this age, see insights.ts. */
+const DOT_DAYS = 60;
+
+const parseTime = (iso: string) => new Date(iso.replace(" ", "T")).getTime();
 
 const number = (value: number) => value.toLocaleString("de-AT");
 
@@ -70,12 +79,33 @@ async function Summary() {
     notFound();
   }
 
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [days, posts, stories] = await Promise.all([
+  const now = Date.now();
+  const [days, posts, storiesInWindow, previews] = await Promise.all([
     listAccountDays(14),
     listLatestPostInsights(),
-    listStoriesSince(weekAgo),
+    listStoriesSince(new Date(now - DOT_DAYS * DAY)),
+    mediaPreviews().catch(() => new Map<string, MediaPreview>()),
   ]);
+  const stories = storiesInWindow.filter(
+    (story) => parseTime(story.posted) >= now - 7 * DAY,
+  );
+  const dots: ReachDot[] = [
+    ...posts.map((post) => ({
+      time: parseTime(post.posted),
+      reach: post.reach,
+      permalink: post.permalink,
+      ...previews.get(post.ig_id),
+      type:
+        post.product_type === "REELS" ? ("REELS" as const) : ("FEED" as const),
+    })),
+    ...storiesInWindow.map((story) => ({
+      time: parseTime(story.posted),
+      reach: story.reach,
+      permalink: story.permalink,
+      ...previews.get(story.ig_id),
+      type: "STORY" as const,
+    })),
+  ];
   const byDay = new Map(days.map((day) => [day.day, day]));
   const week = lastSevenDays().map((day) => ({ day, stored: byDay.get(day) }));
   const sum = (key: "reach" | "views" | "total_interactions") =>
@@ -115,6 +145,16 @@ async function Summary() {
         />
         <WeekTrend days={trend} />
       </section>
+
+      {dots.length > 0 && (
+        <section>
+          <SectionHeading
+            title={`Reichweite pro Beitrag, ${DOT_DAYS} Tage`}
+            description="Beiträge und Reels mit ihrer bisherigen Reichweite, jüngere wachsen noch. Stories mit der Reichweite vor dem Ablaufen."
+          />
+          <ReachDots dots={dots} days={DOT_DAYS} />
+        </section>
+      )}
 
       <section>
         <SectionHeading

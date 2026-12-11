@@ -99,6 +99,8 @@ for a recent window and story numbers only while the story is live:
 - `emmaus-instagram-stories` (hourly) writes the latest totals of every live
   story to `instagram_stories`. Stories with fewer than 5 viewers have no
   insights.
+- Both jobs store each post's and story's caption and preview image once in
+  `instagram_media`, for the hover previews on `/instagram-statistik`.
 
 Meta no longer offers account profile views; `profile_links_taps` is the
 closest metric.

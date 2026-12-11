@@ -140,3 +140,33 @@ export async function listStoriesSince(since: Date) {
     sort: "-posted",
   });
 }
+
+export interface MediaPreview {
+  caption: string;
+  /** Small thumbnail, empty without an image. */
+  imageUrl: string;
+}
+
+/** Caption and image of every post and story seen, by Instagram id. */
+export async function mediaPreviews() {
+  const client = await pb();
+  const records = await client
+    .collection("instagram_media")
+    .getFullList<{
+      id: string;
+      ig_id: string;
+      caption: string;
+      image: string;
+    }>({ fields: "id,ig_id,caption,image" });
+  return new Map<string, MediaPreview>(
+    records.map((record) => [
+      record.ig_id,
+      {
+        caption: record.caption,
+        imageUrl: record.image
+          ? `${pbFileUrl("instagram_media", record.id, record.image)}?thumb=320x0`
+          : "",
+      },
+    ]),
+  );
+}

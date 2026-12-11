@@ -5,7 +5,9 @@ import {
   fetchMediaInsights,
   fetchMediaSummaries,
   MediaSummary,
+  previewImageUrl,
 } from "@/domain/instagram/instagram-api";
+import { downloadImage } from "@/domain/instagram/sync";
 import { pb } from "@/util/pocketbase";
 
 const ACCOUNT_METRICS = [
@@ -86,6 +88,33 @@ async function upsert(
   else await records.create(data);
 }
 
+/**
+ * Caption and preview image for /instagram-statistik, stored once per post or
+ * story; a missing image is tried again on the next run.
+ */
+async function storePreview(media: MediaSummary) {
+  const client = await pb();
+  const records = client.collection("instagram_media");
+  const existing = await records
+    .getFirstListItem<{
+      id: string;
+      image: string;
+    }>(client.filter("ig_id = {:id}", { id: media.id }))
+    .catch(() => undefined);
+  if (existing?.image) return;
+
+  const form = new FormData();
+  form.set("ig_id", media.id);
+  form.set("caption", media.caption ?? "");
+  const image = await downloadImage(previewImageUrl(media));
+  if (image) {
+    const extension = image.type.split("/")[1] ?? "jpg";
+    form.set("image", image, `${media.id}.${extension}`);
+  }
+  if (existing) await records.update(existing.id, form);
+  else await records.create(form);
+}
+
 function mediaFields(media: MediaSummary) {
   return {
     ig_id: media.id,
@@ -153,6 +182,7 @@ export async function snapshotDailyInsights(now = new Date()) {
           ...values,
         },
       );
+      await storePreview(post);
     } catch (error) {
       failed++;
       console.error(`Instagram insights for post ${post.id} failed`, error);
@@ -193,6 +223,13 @@ export async function snapshotStoryInsights() {
       { id: story.id },
       { ...mediaFields(story), ...values },
     );
+    await storePreview(story).catch((error) =>
+      console.error(`Instagram preview for story ${story.id} failed`, error),
+    );
   }
-  return { configured: true as const, stories: stories.length, withoutInsights };
+  return {
+    configured: true as const,
+    stories: stories.length,
+    withoutInsights,
+  };
 }

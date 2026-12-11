@@ -63,22 +63,24 @@ export async function fetchRecentMedia(token: string, limit: number) {
   return page.data;
 }
 
-export interface MediaSummary {
+export interface MediaSummary extends MediaChild {
   id: string;
-  media_type: InstagramMediaType;
+  caption?: string;
   /** FEED, REELS or STORY. */
   media_product_type: string;
   permalink?: string;
   timestamp: string;
+  children?: { data: MediaChild[] };
 }
 
-const SUMMARY_FIELDS = "id,media_type,media_product_type,permalink,timestamp";
+const STILL_FIELDS = "media_type,media_url,thumbnail_url";
+const SUMMARY_FIELDS = `id,caption,media_product_type,permalink,timestamp,${STILL_FIELDS}`;
 
 /** Newest first; up to 100 posts. */
 export async function fetchMediaSummaries(token: string) {
   const accountId = await instagramAccountId(token);
   const page = await call<{ data: MediaSummary[] }>(`/${accountId}/media`, {
-    fields: SUMMARY_FIELDS,
+    fields: `${SUMMARY_FIELDS},children{${STILL_FIELDS}}`,
     limit: "100",
     access_token: token,
   });
@@ -159,7 +161,9 @@ export async function fetchMediaInsights(
  * slide for carousels. Undefined when Instagram withholds the media (it does
  * for posts with copyrighted audio).
  */
-export function previewImageUrl(media: InstagramMedia): string | undefined {
+export function previewImageUrl(
+  media: MediaChild & { children?: { data: MediaChild[] } },
+): string | undefined {
   const still = (m: MediaChild) =>
     m.thumbnail_url ?? (m.media_type === "VIDEO" ? undefined : m.media_url);
   return still(media) ?? media.children?.data.map(still).find(Boolean);
