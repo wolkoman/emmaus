@@ -4,8 +4,7 @@ import {
   listAccountDays,
   listLatestPostInsights,
   listStoriesSince,
-  MediaPreview,
-  mediaPreviews,
+  listMeasuredMediaSince,
 } from "@/domain/instagram/instagram-repo";
 import {
   AppTable,
@@ -44,8 +43,8 @@ export default function InstagramStatistikPage() {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Posts are snapshotted up to this age, see insights.ts. */
-const DOT_DAYS = 60;
+/** Older posts are measured up to this age, see insights.ts. */
+const DOT_DAYS = 365;
 
 const parseTime = (iso: string) => new Date(iso.replace(" ", "T")).getTime();
 
@@ -80,32 +79,23 @@ async function Summary() {
   }
 
   const now = Date.now();
-  const [days, posts, storiesInWindow, previews] = await Promise.all([
+  const [days, posts, stories, media] = await Promise.all([
     listAccountDays(14),
     listLatestPostInsights(),
-    listStoriesSince(new Date(now - DOT_DAYS * DAY)),
-    mediaPreviews().catch(() => new Map<string, MediaPreview>()),
+    listStoriesSince(new Date(now - 7 * DAY)),
+    listMeasuredMediaSince(new Date(now - DOT_DAYS * DAY)),
   ]);
-  const stories = storiesInWindow.filter(
-    (story) => parseTime(story.posted) >= now - 7 * DAY,
-  );
-  const dots: ReachDot[] = [
-    ...posts.map((post) => ({
-      time: parseTime(post.posted),
-      reach: post.reach,
-      permalink: post.permalink,
-      ...previews.get(post.ig_id),
-      type:
-        post.product_type === "REELS" ? ("REELS" as const) : ("FEED" as const),
-    })),
-    ...storiesInWindow.map((story) => ({
-      time: parseTime(story.posted),
-      reach: story.reach,
-      permalink: story.permalink,
-      ...previews.get(story.ig_id),
-      type: "STORY" as const,
-    })),
-  ];
+  const dots: ReachDot[] = media.map((item) => ({
+    time: parseTime(item.posted),
+    reach: item.reach,
+    permalink: item.permalink,
+    caption: item.caption,
+    imageUrl: item.imageUrl,
+    type:
+      item.product_type === "STORY" || item.product_type === "REELS"
+        ? item.product_type
+        : "FEED",
+  }));
   const byDay = new Map(days.map((day) => [day.day, day]));
   const week = lastSevenDays().map((day) => ({ day, stored: byDay.get(day) }));
   const sum = (key: "reach" | "views" | "total_interactions") =>
@@ -149,8 +139,8 @@ async function Summary() {
       {dots.length > 0 && (
         <section>
           <SectionHeading
-            title={`Reichweite pro Beitrag, ${DOT_DAYS} Tage`}
-            description="Beiträge und Reels mit ihrer bisherigen Reichweite, jüngere wachsen noch. Stories mit der Reichweite vor dem Ablaufen."
+            title="Reichweite pro Beitrag, 12 Monate"
+            description="Beiträge und Reels mit ihrer bisherigen Reichweite, jüngere wachsen noch. Stories mit der Reichweite vor dem Ablaufen, gespeichert erst seit Dezember 2026. Die Reichweite ist logarithmisch aufgetragen."
           />
           <ReachDots dots={dots} days={DOT_DAYS} />
         </section>

@@ -35,17 +35,54 @@ const date = (time: number) =>
     timeZone: "Europe/Vienna",
     day: "2-digit",
     month: "2-digit",
+    year: "numeric",
   });
+
+const month = (time: number) =>
+  new Date(time).toLocaleDateString("de-AT", {
+    timeZone: "UTC",
+    month: "short",
+    year: "2-digit",
+  });
+
+/** 1-3-10 steps covering every value, for the log scale. */
+function logTicks(values: number[]) {
+  const steps = [1, 3];
+  const ticks: number[] = [];
+  const max = Math.max(10, ...values);
+  const min = Math.min(max, ...values);
+  for (let power = 1; ; power *= 10) {
+    for (const step of steps) {
+      const tick = step * power;
+      if (tick * 3 > min || ticks.length > 0) ticks.push(tick);
+      if (tick >= max) return ticks;
+    }
+  }
+}
+
+/** The first day of every month after start, as UTC midnight. */
+function monthStarts(start: number, end: number) {
+  const ticks: number[] = [];
+  const cursor = new Date(start);
+  cursor.setUTCDate(1);
+  cursor.setUTCHours(0, 0, 0, 0);
+  cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  while (cursor.getTime() <= end) {
+    ticks.push(cursor.getTime());
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  return ticks;
+}
 
 export function ReachDots(props: { dots: ReachDot[]; days: number }) {
   const end = Date.now();
   const start = end - props.days * DAY;
-  const ticks = Array.from(
-    { length: Math.floor(props.days / 7) + 1 },
-    (_, index) => end - (props.days - index * 7) * DAY,
-  );
+  const ticks = monthStarts(start, end);
+  // A log scale has no 0; items without reach are left out.
+  const dots = props.dots.filter((dot) => dot.reach > 0);
+  const yTicks = logTicks(dots.map((dot) => dot.reach));
   const types = TYPES.filter((type) =>
-    props.dots.some((dot) => dot.type === type.type),
+    dots.some((dot) => dot.type === type.type),
   );
 
   return (
@@ -76,7 +113,7 @@ export function ReachDots(props: { dots: ReachDot[]; days: number }) {
             dataKey="time"
             domain={[start, end]}
             ticks={ticks}
-            tickFormatter={date}
+            tickFormatter={month}
             tickLine={false}
             axisLine={false}
             tick={{ fill: "#737373", fontSize: 12 }}
@@ -84,9 +121,12 @@ export function ReachDots(props: { dots: ReachDot[]; days: number }) {
           <YAxis
             type="number"
             dataKey="reach"
+            scale="log"
+            domain={[yTicks[0], yTicks[yTicks.length - 1]]}
+            ticks={yTicks}
+            tickFormatter={(value: number) => value.toLocaleString("de-AT")}
             tickLine={false}
             axisLine={false}
-            allowDecimals={false}
             width={56}
             tick={{ fill: "#737373", fontSize: 12 }}
           />
@@ -125,7 +165,7 @@ export function ReachDots(props: { dots: ReachDot[]; days: number }) {
             <Scatter
               key={type.type}
               name={type.label}
-              data={props.dots.filter((dot) => dot.type === type.type)}
+              data={dots.filter((dot) => dot.type === type.type)}
               shape={(point: { cx?: number; cy?: number }) => (
                 <Marker
                   shape={type.shape}

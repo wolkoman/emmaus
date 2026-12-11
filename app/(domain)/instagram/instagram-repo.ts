@@ -141,32 +141,33 @@ export async function listStoriesSince(since: Date) {
   });
 }
 
-export interface MediaPreview {
+export interface MeasuredMedia {
+  ig_id: string;
+  product_type: string;
+  posted: string;
+  permalink: string;
   caption: string;
+  reach: number;
   /** Small thumbnail, empty without an image. */
   imageUrl: string;
 }
 
-/** Caption and image of every post and story seen, by Instagram id. */
-export async function mediaPreviews() {
+/** Posts and stories published since the given instant that have a reach. */
+export async function listMeasuredMediaSince(since: Date) {
   const client = await pb();
   const records = await client
     .collection("instagram_media")
-    .getFullList<{
-      id: string;
-      ig_id: string;
-      caption: string;
-      image: string;
-    }>({ fields: "id,ig_id,caption,image" });
-  return new Map<string, MediaPreview>(
-    records.map((record) => [
-      record.ig_id,
-      {
-        caption: record.caption,
-        imageUrl: record.image
-          ? `${pbFileUrl("instagram_media", record.id, record.image)}?thumb=320x0`
-          : "",
-      },
-    ]),
-  );
+    .getFullList<
+      Omit<MeasuredMedia, "imageUrl"> & { id: string; image: string }
+    >({
+      filter: client.filter("posted >= {:since} && measured != ''", { since }),
+      fields: "id,ig_id,product_type,posted,permalink,caption,reach,image",
+      sort: "posted",
+    });
+  return records.map(({ id, image, ...record }) => ({
+    ...record,
+    imageUrl: image
+      ? `${pbFileUrl("instagram_media", id, image)}?thumb=320x0`
+      : "",
+  }));
 }

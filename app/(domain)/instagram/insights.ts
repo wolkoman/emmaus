@@ -44,6 +44,11 @@ const STORY_METRICS = [
 const ACCOUNT_DAYS_BACK = 3;
 /** Posts younger than this get a row per day. */
 const POST_MAX_AGE_DAYS = 60;
+/** Older posts up to this age are measured once, for the reach plot. */
+const BACKFILL_MAX_AGE_DAYS = 365;
+/** Keeps a run well inside the CronJob's time limit; the rest follows. */
+const BACKFILL_PER_RUN = 100;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const TIME_ZONE = "Europe/Vienna";
 
 /** `YYYY-MM-DD` in Vienna. */
@@ -88,29 +93,49 @@ async function upsert(
   else await records.create(data);
 }
 
-/**
- * Caption and preview image for /instagram-statistik, stored once per post or
- * story; a missing image is tried again on the next run.
- */
-async function storePreview(media: MediaSummary) {
-  const client = await pb();
-  const records = client.collection("instagram_media");
-  const existing = await records
-    .getFirstListItem<{
-      id: string;
-      image: string;
-    }>(client.filter("ig_id = {:id}", { id: media.id }))
-    .catch(() => undefined);
-  if (existing?.image) return;
+interface StoredMedia {
+  id: string;
+  ig_id: string;
+  image: string;
+  measured: string;
+}
 
+async function storedMedia() {
+  const client = await pb();
+  const records = await client
+    .collection("instagram_media")
+    .getFullList<StoredMedia>({ fields: "id,ig_id,image,measured" });
+  return new Map(records.map((record) => [record.ig_id, record]));
+}
+
+/**
+ * The item's row for /instagram-statistik: its latest reach, caption and a
+ * preview image. The image is downloaded once; a missing one is tried again.
+ */
+async function storeMedia(
+  media: MediaSummary,
+  reach: number | undefined,
+  existing: StoredMedia | undefined,
+) {
   const form = new FormData();
   form.set("ig_id", media.id);
+  form.set("product_type", media.media_product_type);
+  form.set("posted", new Date(media.timestamp).toISOString());
+  form.set("permalink", media.permalink ?? "");
   form.set("caption", media.caption ?? "");
-  const image = await downloadImage(previewImageUrl(media));
-  if (image) {
-    const extension = image.type.split("/")[1] ?? "jpg";
-    form.set("image", image, `${media.id}.${extension}`);
+  if (reach !== undefined) {
+    form.set("reach", String(reach));
+    form.set("measured", new Date().toISOString());
   }
+  if (!existing?.image) {
+    const image = await downloadImage(previewImageUrl(media));
+    if (image) {
+      const extension = image.type.split("/")[1] ?? "jpg";
+      form.set("image", image, `${media.id}.${extension}`);
+    }
+  }
+  const client = await pb();
+  const records = client.collection("instagram_media");
   if (existing) await records.update(existing.id, form);
   else await records.create(form);
 }
@@ -159,10 +184,15 @@ export async function snapshotDailyInsights(now = new Date()) {
     );
   }
 
-  const oldest = now.getTime() - POST_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
-  const posts = (await fetchMediaSummaries(accessToken)).filter(
-    (media) => new Date(media.timestamp).getTime() >= oldest,
+  const all = await fetchMediaSummaries(
+    accessToken,
+    new Date(now.getTime() - BACKFILL_MAX_AGE_DAYS * DAY_MS),
   );
+  const recentFrom = now.getTime() - POST_MAX_AGE_DAYS * DAY_MS;
+  const posts = all.filter(
+    (media) => new Date(media.timestamp).getTime() >= recentFrom,
+  );
+  const stored = await storedMedia();
   let failed = 0;
   for (const post of posts) {
     try {
@@ -182,16 +212,36 @@ export async function snapshotDailyInsights(now = new Date()) {
           ...values,
         },
       );
-      await storePreview(post);
+      await storeMedia(post, values.reach, stored.get(post.id));
     } catch (error) {
       failed++;
       console.error(`Instagram insights for post ${post.id} failed`, error);
     }
   }
+
+  const unmeasured = all.filter(
+    (media) =>
+      new Date(media.timestamp).getTime() < recentFrom &&
+      !stored.get(media.id)?.measured,
+  );
+  const backfill = unmeasured.slice(0, BACKFILL_PER_RUN);
+  for (const post of backfill) {
+    try {
+      const { reach } = await fetchMediaInsights(accessToken, post.id, [
+        "reach",
+      ]);
+      await storeMedia(post, reach, stored.get(post.id));
+    } catch (error) {
+      failed++;
+      console.error(`Instagram backfill for post ${post.id} failed`, error);
+    }
+  }
   return {
     configured: true as const,
     days: ACCOUNT_DAYS_BACK,
-    posts: posts.length - failed,
+    posts: posts.length,
+    backfilled: backfill.length,
+    backfillLeft: unmeasured.length - backfill.length,
     failed,
   };
 }
@@ -205,6 +255,7 @@ export async function snapshotStoryInsights() {
   if (!accessToken) return { configured: false as const };
 
   const stories = await fetchLiveStories(accessToken);
+  const stored = await storedMedia();
   let withoutInsights = 0;
   for (const story of stories) {
     // Meta refuses insights for stories with fewer than 5 viewers.
@@ -215,7 +266,7 @@ export async function snapshotStoryInsights() {
     ).catch((error) => {
       withoutInsights++;
       console.warn(`Instagram insights for story ${story.id} failed`, error);
-      return {};
+      return {} as Record<string, number>;
     });
     await upsert(
       "instagram_stories",
@@ -223,7 +274,7 @@ export async function snapshotStoryInsights() {
       { id: story.id },
       { ...mediaFields(story), ...values },
     );
-    await storePreview(story).catch((error) =>
+    await storeMedia(story, values.reach, stored.get(story.id)).catch((error) =>
       console.error(`Instagram preview for story ${story.id} failed`, error),
     );
   }

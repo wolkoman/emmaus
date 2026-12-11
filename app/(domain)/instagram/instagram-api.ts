@@ -76,15 +76,31 @@ export interface MediaSummary extends MediaChild {
 const STILL_FIELDS = "media_type,media_url,thumbnail_url";
 const SUMMARY_FIELDS = `id,caption,media_product_type,permalink,timestamp,${STILL_FIELDS}`;
 
-/** Newest first; up to 100 posts. */
-export async function fetchMediaSummaries(token: string) {
+/** Posts published since the given instant, newest first. */
+export async function fetchMediaSummaries(token: string, since: Date) {
   const accountId = await instagramAccountId(token);
-  const page = await call<{ data: MediaSummary[] }>(`/${accountId}/media`, {
-    fields: `${SUMMARY_FIELDS},children{${STILL_FIELDS}}`,
-    limit: "100",
-    access_token: token,
-  });
-  return page.data;
+  const media: MediaSummary[] = [];
+  let after: string | undefined;
+  do {
+    const page = await call<{
+      data: MediaSummary[];
+      paging?: { cursors?: { after?: string }; next?: string };
+    }>(`/${accountId}/media`, {
+      fields: `${SUMMARY_FIELDS},children{${STILL_FIELDS}}`,
+      limit: "100",
+      access_token: token,
+      ...(after ? { after } : {}),
+    });
+    const recent = page.data.filter(
+      (item) => new Date(item.timestamp) >= since,
+    );
+    media.push(...recent);
+    after =
+      recent.length === page.data.length && page.paging?.next
+        ? page.paging.cursors?.after
+        : undefined;
+  } while (after);
+  return media;
 }
 
 /** Stories that are live right now. */
