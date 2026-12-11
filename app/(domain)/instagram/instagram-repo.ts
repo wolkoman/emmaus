@@ -75,3 +75,68 @@ export async function latestPosts(limit: number): Promise<InstagramPost[]> {
     imageUrl: pbFileUrl(POSTS, record.id, record.image),
   }));
 }
+
+export interface AccountDay {
+  day: string;
+  followers: number;
+  reach: number;
+  views: number;
+  total_interactions: number;
+}
+
+export interface PostInsights {
+  ig_id: string;
+  day: string;
+  posted: string;
+  permalink: string;
+  product_type: string;
+  reach: number;
+  views: number;
+  likes: number;
+  comments: number;
+  saved: number;
+  shares: number;
+}
+
+export interface StoryInsights {
+  ig_id: string;
+  posted: string;
+  permalink: string;
+  media_type: string;
+  reach: number;
+  views: number;
+  total_interactions: number;
+  replies: number;
+}
+
+/** Newest first. */
+export async function listAccountDays(limit: number) {
+  const client = await pb();
+  const page = await client
+    .collection("instagram_account_days")
+    .getList<AccountDay>(1, limit, { sort: "-day" });
+  return page.items;
+}
+
+/** Each post's numbers as of the latest snapshot day, newest post first. */
+export async function listLatestPostInsights() {
+  const client = await pb();
+  const posts = client.collection("instagram_media_days");
+  const latest = await posts
+    .getFirstListItem<PostInsights>("", { sort: "-day" })
+    .catch(() => undefined);
+  if (!latest) return [];
+  return posts.getFullList<PostInsights>({
+    filter: client.filter("day = {:day}", { day: latest.day }),
+    sort: "-posted",
+  });
+}
+
+/** Newest first. */
+export async function listStoriesSince(since: Date) {
+  const client = await pb();
+  return client.collection("instagram_stories").getFullList<StoryInsights>({
+    filter: client.filter("posted >= {:since}", { since }),
+    sort: "-posted",
+  });
+}

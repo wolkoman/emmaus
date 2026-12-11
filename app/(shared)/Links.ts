@@ -8,6 +8,7 @@ export const Links = {
   Monatsblatt: "/monatsblatt",
   MonatsblattEditor: "/monatsblatt/editor",
   Verlautbarungen: "/verlautbarungen",
+  InstagramStatistik: "/instagram-statistik",
   Alpha: "/alpha",
   /**
    * Without an article: the "Beiträge" index. With one: its detail page, as

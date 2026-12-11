@@ -31,6 +31,12 @@ export function internAreas(person: CpPerson): InternArea[] {
       title: "Redaktion",
       slogan: "Verkündigung im Emmausboten",
     },
+    (has(CpPersonCompetences.Instagram) || !!person.admin) && {
+      icon: "PiInstagramLogo",
+      href: Links.InstagramStatistik,
+      title: "Instagram",
+      slogan: "Reichweite und Interaktionen von @pfarreemmaus",
+    },
     mailboxesFor(person).length > 0 && {
       icon: "PiEnvelopeSimple",
       href: Links.Postfach,
