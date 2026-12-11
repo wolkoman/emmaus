@@ -19,9 +19,8 @@ import {
 import { InternPage } from "@/components/intern/InternLayout";
 import { ReachDot, ReachDots } from "./ReachDots";
 import { TrendDay, WeekTrend } from "./WeekTrend";
-import { CpPersonCompetences } from "@/util/cockpit.generated";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { ReactNode, Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -71,12 +70,6 @@ const STORY_COLUMNS = "grid grid-cols-[1fr_6rem_6rem_6rem_6rem] gap-3";
 async function Summary() {
   const person = await resolveUserFromServer();
   if (!person) redirect(Links.LoginRedirect(Links.InstagramStatistik));
-  if (
-    !person.admin &&
-    !person.competences.includes(CpPersonCompetences.Instagram)
-  ) {
-    notFound();
-  }
 
   const now = Date.now();
   const [days, posts, stories, media] = await Promise.all([
