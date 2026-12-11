@@ -23,6 +23,9 @@ export default async function HomePage() {
       <Responsive>
         <WelcomeAndFeatured />
         <Suspense>
+          <InstagramFeed />
+        </Suspense>
+        <Suspense>
           <ArticleFeed />
         </Suspense>
       </Responsive>
@@ -30,9 +33,6 @@ export default async function HomePage() {
       <Responsive>
         <Suspense>
           <ComingUp />
-        </Suspense>
-        <Suspense>
-          <InstagramFeed />
         </Suspense>
         <Map />
         <ContactSection />
