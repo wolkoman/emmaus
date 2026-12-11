@@ -1,4 +1,5 @@
 import { ArticleFeed } from "@/app/ArticleFeed";
+import { InstagramFeed } from "@/app/InstagramFeed";
 import { WelcomeAndFeatured } from "@/app/mission";
 import { ComingUp } from "@/components/calendar/ComingUp";
 import Map from "@/components/calendar/Map";
@@ -29,6 +30,9 @@ export default async function HomePage() {
       <Responsive>
         <Suspense>
           <ComingUp />
+        </Suspense>
+        <Suspense>
+          <InstagramFeed />
         </Suspense>
         <Map />
         <ContactSection />

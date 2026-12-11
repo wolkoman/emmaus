@@ -50,6 +50,28 @@ Change secrets in Doppler only. Vercel picks them up via the Doppler integration
 
 The application will be available at http://localhost:3000.
 
+## Instagram
+
+The homepage shows our three newest Instagram posts. The hourly
+`emmaus-instagram-sync` CronJob calls `/api/cron/instagram-sync`, which copies
+the newest posts (text and one image each) into the PocketBase collection
+`instagram_posts`; the website only reads from there.
+
+One-time setup:
+
+1. The Instagram account must be a professional account (Business or Creator).
+2. Create a Meta app of type Business at developers.facebook.com, add the
+   Instagram product and open "API setup with Instagram business login".
+3. Add the parish account there and click "Generate token" (permission
+   `instagram_business_basic`).
+4. Put the token into Doppler as `INSTAGRAM_ACCESS_TOKEN` (`prd`).
+
+The token is only the starting point: it is copied into the PocketBase
+collection `instagram_account` and renewed there by the sync before its 60
+days run out. If it ever stops working (for example after the Instagram
+password changed), generate a new one and replace the Doppler value; the sync
+switches to it by itself.
+
 ## Project Structure
 
 - `/app` - Main application code with route-based organization
