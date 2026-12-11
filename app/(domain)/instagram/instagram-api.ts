@@ -1,9 +1,9 @@
 /**
- * Calls to the Instagram API (Instagram Login flavour, graph.instagram.com)
- * for our own account. Setup of the Meta app and token: README, "Instagram".
+ * Calls to the Instagram API with Facebook Login (graph.facebook.com) for our
+ * own account, with a system-user token. Setup: README, "Instagram".
  */
 
-const API = "https://graph.instagram.com";
+const API = "https://graph.facebook.com/v27.0";
 
 export type InstagramMediaType = "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
 
@@ -37,15 +37,25 @@ async function call<T>(path: string, params: Record<string, string>) {
   return body as T;
 }
 
+/** The Instagram account linked to the Facebook Page the token can see. */
+async function instagramAccountId(token: string) {
+  const pages = await call<{
+    data: { instagram_business_account?: { id: string } }[];
+  }>("/me/accounts", {
+    fields: "instagram_business_account",
+    access_token: token,
+  });
+  const id = pages.data.find((page) => page.instagram_business_account)
+    ?.instagram_business_account?.id;
+  if (!id) throw new Error("No Instagram account linked to the token's Pages");
+  return id;
+}
+
 /** Newest first. */
 export async function fetchRecentMedia(token: string, limit: number) {
   const child = "media_type,media_url,thumbnail_url";
-  // The docs only describe the media list under the account id, not /me.
-  const me = await call<{ user_id: string }>("/me", {
-    fields: "user_id",
-    access_token: token,
-  });
-  const page = await call<{ data: InstagramMedia[] }>(`/${me.user_id}/media`, {
+  const accountId = await instagramAccountId(token);
+  const page = await call<{ data: InstagramMedia[] }>(`/${accountId}/media`, {
     fields: `id,caption,permalink,timestamp,${child},children{${child}}`,
     limit: String(limit),
     access_token: token,
@@ -62,16 +72,4 @@ export function previewImageUrl(media: InstagramMedia): string | undefined {
   const still = (m: MediaChild) =>
     m.thumbnail_url ?? (m.media_type === "VIDEO" ? undefined : m.media_url);
   return still(media) ?? media.children?.data.map(still).find(Boolean);
-}
-
-/**
- * Trades a long-lived token for a new one valid for another 60 days.
- * Instagram refuses this for tokens younger than 24 hours or already expired.
- */
-export async function refreshToken(token: string) {
-  const result = await call<{ access_token: string; expires_in: number }>(
-    "/refresh_access_token",
-    { grant_type: "ig_refresh_token", access_token: token },
-  );
-  return { token: result.access_token, expiresInSeconds: result.expires_in };
 }

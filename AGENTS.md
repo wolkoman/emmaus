@@ -82,6 +82,7 @@
   upload, so paste the printed URL into `app/pgr-wahl/content.ts`.
 - Instagram (`app/(domain)/instagram`): the website never calls Instagram or
   loads its images in the visitor's browser; it shows the copies the hourly
-  sync writes to PocketBase (`instagram_posts`). The live access token is the
-  one in `instagram_account`, renewed by the sync; `INSTAGRAM_ACCESS_TOKEN`
-  in Doppler is only the first token and the replacement after a failure.
+  sync writes to PocketBase (`instagram_posts`). It uses a never-expiring
+  system-user token (`INSTAGRAM_ACCESS_TOKEN`) against `graph.facebook.com`,
+  not `graph.instagram.com`: new Meta apps only get the Facebook Login
+  variant. Setup and permissions: README, "Instagram".

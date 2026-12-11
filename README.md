@@ -57,20 +57,35 @@ The homepage shows our three newest Instagram posts. The hourly
 the newest posts (text and one image each) into the PocketBase collection
 `instagram_posts`; the website only reads from there.
 
-One-time setup:
+The sync uses the Instagram API with Facebook Login (`graph.facebook.com`) and a
+system-user token from the "Pfarre Emmaus" business portfolio. Meta no longer
+offers "API setup with Instagram login" for new apps.
 
-1. The Instagram account must be a professional account (Business or Creator).
-2. Create a Meta app of type Business at developers.facebook.com, add the
-   Instagram product and open "API setup with Instagram business login".
-3. Add the parish account there and click "Generate token" (permission
-   `instagram_business_basic`).
-4. Put the token into Doppler as `INSTAGRAM_ACCESS_TOKEN` (`prd`).
+Setup as it is now (December 2026):
 
-The token is only the starting point: it is copied into the PocketBase
-collection `instagram_account` and renewed there by the sync before its 60
-days run out. If it ever stops working (for example after the Instagram
-password changed), generate a new one and replace the Doppler value; the sync
-switches to it by itself.
+- Meta app "Pfarre Emmaus Website" (ID 1582362406958158), in development mode
+  and linked to the Pfarre Emmaus portfolio, with the use case "Messaging und
+  Content auf Instagram verwalten". Under its permissions, these are added:
+  `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`,
+  `instagram_manage_contents`, `instagram_manage_insights`, `pages_show_list`,
+  `pages_read_engagement`. That covers the current sync plus insights,
+  comments and publishing later, so the token doesn't have to change for them.
+  No app review is needed while we only use our own account.
+- @pfarreemmaus is a professional account linked to the Facebook Page
+  "Pfarre Emmaus"; both belong to the portfolio.
+- System user `website-sync` (Employee) in the portfolio's Business Settings,
+  with the Page and the Instagram account (tasks: content, community
+  interactions, insights) and the app (test app) assigned.
+
+To get a token: Business Settings > Systemnutzer > `website-sync` > "Token
+generieren", pick the app, expiry "Nie", tick the permissions above, and put
+the token into Doppler as `INSTAGRAM_ACCESS_TOKEN` (`prd`), from the repo
+folder:
+
+    doppler secrets set INSTAGRAM_ACCESS_TOKEN --config prd
+
+The token doesn't expire. It stops working when it is revoked or the system
+user loses access to the assets; then generate a new one the same way.
 
 ## Project Structure
 
