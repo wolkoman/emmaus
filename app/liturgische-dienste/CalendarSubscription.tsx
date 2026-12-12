@@ -34,7 +34,9 @@ export function CalendarSubscription() {
   return (
     <AppCard className="flex flex-wrap items-center justify-between gap-4 p-4">
       <div>
-        <p className="font-semibold">Kalender abonnieren</p>
+        <p className="text-sm leading-none font-semibold">
+          Kalender abonnieren
+        </p>
         <p className="text-sm text-black/60">
           Ihre Dienste im eigenen Kalender, mit Link zum Abmelden.
         </p>
