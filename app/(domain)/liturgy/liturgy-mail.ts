@@ -85,6 +85,7 @@ export async function sendLiturgyMail({
       : LiturgyNotification({
           name: person.name,
           link: loginLink(Links.DiensteUebersicht),
+          calendarLink: loginLink(`${Links.DiensteUebersicht}?ansicht=meine`),
           events: mailEvents,
         }),
   );

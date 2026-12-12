@@ -24,12 +24,14 @@ interface LiturgyEvent {
 interface LiturgyNotificationProps {
   name: string;
   link: string;
+  calendarLink: string;
   events: LiturgyEvent[];
 }
 
 export const LiturgyNotification = ({
   name = "Vorname Nachname",
   link = "https://emmaus.wien",
+  calendarLink = "https://emmaus.wien",
   events = [],
 }: LiturgyNotificationProps) => {
   return (
@@ -87,6 +89,14 @@ export const LiturgyNotification = ({
               emmaus.wien nötig.
             </Text>
 
+            <Text style={{ ...styles.paragraph, fontSize: "13px" }}>
+              Du kannst Deine Dienste auch{" "}
+              <Link href={calendarLink} style={styles.readingLink}>
+                als Kalender abonnieren
+              </Link>
+              .
+            </Text>
+
             <Text style={styles.paragraph}>
               Im Namen unserer Gemeinde möchten wir uns herzlich für Deinen
               engagierten und wertvollen Dienst während unserer Gottesdienste
@@ -107,6 +117,7 @@ export const LiturgyNotification = ({
 LiturgyNotification.PreviewProps = {
   name: "Maria Mustermann",
   link: "https://emmaus.wien/liturgische-dienste",
+  calendarLink: "https://emmaus.wien/liturgische-dienste?ansicht=meine",
   events: [
     {
       date: "Sonntag, 26.01.2025, 10:00",

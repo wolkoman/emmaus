@@ -21,6 +21,8 @@ export const Links = {
       : "/artikel",
   Intern: "/intern",
   DiensteUebersicht: "/liturgische-dienste",
+  DiensteKalender: "/liturgische-dienste/kalender.ics",
+  DiensteAbmelden: "/liturgische-dienste/abmelden",
   Projektplattform: "/redaktion",
   ProjektplattformProjekt: (id: string) => `/redaktion/${id}`,
   ProjektplattformArtikel: (id: any) => `/redaktion/artikel/${id}`,

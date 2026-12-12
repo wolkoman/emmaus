@@ -13,6 +13,7 @@ import {
 } from "@/app/liturgische-dienste/LiturgyEvent";
 import { NotificationsSheet } from "@/app/liturgische-dienste/NotificationsSheet";
 import { ReminderSetting } from "@/app/liturgische-dienste/ReminderSetting";
+import { CalendarSubscription } from "@/app/liturgische-dienste/CalendarSubscription";
 import { AppShell, AppTabs } from "@/components/intern/AppShell";
 import {
   AppSidebarLayout,
@@ -108,6 +109,7 @@ function MyDuties(props: { onShowPlan: () => void }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">
       <ReminderSetting />
+      <CalendarSubscription />
       <LiturgyDashboard
         emptyState={
           <AppCard className="p-8 text-center text-black/60">
