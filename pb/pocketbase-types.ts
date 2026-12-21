@@ -343,6 +343,7 @@ export const PersonsCompetencesOptions = {
   calendar_administration: "calendar_administration",
   editor: "editor",
   weekly_editor: "weekly_editor",
+  newsletter_send: "newsletter_send",
   reader: "reader",
   communion_minister: "communion_minister",
   sacristan: "sacristan",

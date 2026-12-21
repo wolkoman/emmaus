@@ -19,12 +19,16 @@ spec:
       annotations:
         # Restart the pod whenever the migrations ConfigMap changes so new
         # migrations are applied (PB runs them at startup).
+        checksum/pb-hooks: {{ include (print $.Template.BasePath "/configmap-pb-hooks.yaml") . | sha256sum }}
         checksum/pb-migrations: {{ include (print $.Template.BasePath "/configmap-pb-migrations.yaml") . | sha256sum }}
     spec:
       volumes:
         - name: pb-data
           persistentVolumeClaim:
             claimName: {{ .Release.Name }}-pb-data
+        - name: pb-hooks
+          configMap:
+            name: {{ .Release.Name }}-pb-hooks
         - name: pb-migrations
           configMap:
             name: {{ .Release.Name }}-pb-migrations
@@ -35,6 +39,7 @@ spec:
           # entrypoint's `create_superuser` step (using PB_ADMIN_EMAIL /
           # PB_ADMIN_PASSWORD) and then prepends its default serve args.
           args:
+            - "--hooksDir=/pb_hooks"
             - "--migrationsDir=/pb_migrations"
           ports:
             - containerPort: 8090
@@ -76,6 +81,9 @@ spec:
           volumeMounts:
             - name: pb-data
               mountPath: /pb_data
+            - name: pb-hooks
+              mountPath: /pb_hooks
+              readOnly: true
             - name: pb-migrations
               mountPath: /pb_migrations
               readOnly: true

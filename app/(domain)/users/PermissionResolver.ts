@@ -13,6 +13,7 @@ export function resolveCompetencesForGroup(group: string): C[] {
     [C.Musician]: ["admin", "master"].includes(group),
     [C.MusicianPlanning]: ["admin", "master"].includes(group),
     [C.Editor]: ["admin", "master", "ArticleEditor"].includes(group),
+    [C.NewsletterSend]: false, // Only by explicit assignment, including admins.
     [C.WeeklyEditor]: ["admin", "master"].includes(group),
     [C.Instagram]: ["admin", "master"].includes(group),
     [C.MailEvents]: ["admin", "master"].includes(group),

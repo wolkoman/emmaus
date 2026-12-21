@@ -1,17 +1,10 @@
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Heading, Hr, Link, Section, Text } from "@react-email/components";
 import * as React from "react";
-import { EmailFooter, EmailImageHeader } from "./components/common";
+import { EmailLayout } from "./components/layout";
+import {
+  NewsletterEvents,
+  type CalendarEvent,
+} from "./components/newsletter-events";
 import * as styles from "./styles";
 
 /**
@@ -24,13 +17,6 @@ import * as styles from "./styles";
  * paper (see app/monatsblatt/content.ts).
  */
 
-interface CalendarEvent {
-  date: string;
-  time: string | null;
-  summary: string;
-  description?: string;
-}
-
 const monthlyArticleTitle = {
   ...styles.articleTitle,
   fontSize: "18px",
@@ -38,6 +24,7 @@ const monthlyArticleTitle = {
 };
 
 interface MonthlyNewsletterProps {
+  preview?: string;
   /** Issue name, e.g. "September 2026". */
   title: string;
   /** Editorial cover line of the issue, if any. */
@@ -52,131 +39,87 @@ interface MonthlyNewsletterProps {
 
 export const MonthlyNewsletter = ({
   title = "Monatsmitteilungen",
+  preview,
   coverText,
   sections = [],
   events = [],
   deadline,
   contactMail = "monatsblatt@emmaus.wien",
 }: MonthlyNewsletterProps) => {
-  const groupedEvents = events.reduce(
-    (acc, event) => {
-      if (!acc[event.date]) acc[event.date] = [];
-      acc[event.date].push(event);
-      return acc;
-    },
-    {} as Record<string, CalendarEvent[]>,
-  );
-  const eventDates = Object.keys(groupedEvents);
-
   return (
-    <Html>
-      <Head />
-      <Preview>Monatsblatt {title} - Pfarre Emmaus am Wienerberg</Preview>
-      <Body style={styles.main}>
-        <Container style={styles.container}>
-          {/* The issue's cover line is the headline of the mail, exactly as it
-            is the headline of the printed cover. */}
-          <EmailImageHeader
-            title={coverText || "Monatsmitteilungen"}
-            subtitle={`Monatsblatt ${title}`}
-          />
+    <EmailLayout
+      newsletter
+      preview={preview ?? `Monatsblatt ${title} - Pfarre Emmaus am Wienerberg`}
+      header={{
+        title: coverText || "Monatsmitteilungen",
+        subtitle: `Monatsblatt ${title}`,
+      }}
+    >
+      <Text className="mail-copy" style={styles.greeting}>
+        Liebe Gemeindemitglieder,
+      </Text>
+      <Text className="mail-copy" style={styles.paragraph}>
+        mit diesen Monatsmitteilungen möchten wir Sie über Neuigkeiten und
+        Veranstaltungen in unserer Pfarre im {title} informieren. Eine stets
+        aktuelle Übersicht aller Termine finden Sie auch unter{" "}
+        <Link href="https://emmaus.wien/termine" style={styles.link}>
+          emmaus.wien/termine
+        </Link>
+        . Das gedruckte Monatsblatt liegt außerdem in der Kirche für Sie bereit.
+      </Text>
 
-          <Section style={styles.contentSection}>
-            <Text style={styles.greeting}>Liebe Gemeindemitglieder,</Text>
-            <Text style={styles.paragraph}>
-              mit diesen Monatsmitteilungen möchten wir Sie über Neuigkeiten und
-              Veranstaltungen in unserer Pfarre im {title} informieren. Eine
-              stets aktuelle Übersicht aller Termine finden Sie auch unter{" "}
-              <Link href="https://emmaus.wien/termine" style={styles.link}>
-                emmaus.wien/termine
-              </Link>
-              . Das gedruckte Monatsblatt liegt außerdem in der Kirche für Sie
-              bereit.
-            </Text>
-
-            {sections.map((section, index) => (
-              <Section key={index}>
-                <Hr style={styles.divider} />
-                <Section style={styles.articleSection}>
-                  {section.title && (
-                    <Heading as="h2" style={monthlyArticleTitle}>
-                      {section.title}
-                    </Heading>
-                  )}
-                  <div
-                    style={styles.articleBody}
-                    dangerouslySetInnerHTML={{ __html: section.body }}
-                  />
-                </Section>
-              </Section>
-            ))}
-
-            {events.length > 0 && (
-              <Section>
-                <Hr style={styles.divider} />
-                <Section style={styles.articleSection}>
-                  <Heading as="h2" style={monthlyArticleTitle}>
-                    Termine
-                  </Heading>
-                  <table style={styles.eventsTable}>
-                    <tbody>
-                      {eventDates.map((date) => (
-                        <React.Fragment key={date}>
-                          {groupedEvents[date].map((event, eventIndex) => (
-                            <tr key={`${date}-${eventIndex}`}>
-                              <td style={styles.eventDateCell}>
-                                {eventIndex === 0 ? date : ""}
-                              </td>
-                              <td style={styles.eventTimeCell}>
-                                {event.time || ""}
-                              </td>
-                              <td style={styles.eventInfoCell}>
-                                <div style={styles.eventSummary}>
-                                  {event.summary}
-                                </div>
-                                {event.description && (
-                                  <div style={styles.eventDescriptionCell}>
-                                    {event.description}
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </React.Fragment>
-                      ))}
-                    </tbody>
-                  </table>
-                </Section>
-              </Section>
+      {sections.map((section, index) => (
+        <Section key={index}>
+          <Hr style={styles.divider} />
+          <Section style={styles.articleSection}>
+            {section.title && (
+              <Heading as="h2" style={monthlyArticleTitle}>
+                {section.title}
+              </Heading>
             )}
-
-            <Hr style={styles.divider} />
-
-            <Text style={styles.paragraph}>
-              {deadline ? (
-                <>
-                  Ihre Beiträge für die nächste Ausgabe senden Sie bitte bis{" "}
-                  {deadline} an{" "}
-                </>
-              ) : (
-                <>Ihre Beiträge für die nächste Ausgabe senden Sie bitte an </>
-              )}
-              <Link href={`mailto:${contactMail}`} style={styles.link}>
-                {contactMail}
-              </Link>
-            </Text>
-
-            <Text style={styles.paragraph}>
-              Gottes Segen und einen guten Monat,
-              <br />
-              <strong>das Pfarrteam</strong>
-            </Text>
+            <div
+              className="mail-article"
+              style={styles.articleBody}
+              dangerouslySetInnerHTML={{ __html: section.body }}
+            />
           </Section>
-        </Container>
+        </Section>
+      ))}
 
-        <EmailFooter containerWidth="680px" />
-      </Body>
-    </Html>
+      {events.length > 0 && (
+        <Section>
+          <Hr style={styles.divider} />
+          <Section style={styles.articleSection}>
+            <Heading as="h2" style={monthlyArticleTitle}>
+              Termine
+            </Heading>
+            <NewsletterEvents events={events} />
+          </Section>
+        </Section>
+      )}
+
+      <Hr style={styles.divider} />
+
+      <Text className="mail-copy" style={styles.paragraph}>
+        {deadline ? (
+          <>
+            Ihre Beiträge für die nächste Ausgabe senden Sie bitte bis{" "}
+            {deadline} an{" "}
+          </>
+        ) : (
+          <>Ihre Beiträge für die nächste Ausgabe senden Sie bitte an </>
+        )}
+        <Link href={`mailto:${contactMail}`} style={styles.link}>
+          {contactMail}
+        </Link>
+      </Text>
+
+      <Text className="mail-copy" style={styles.paragraph}>
+        Gottes Segen und einen guten Monat,
+        <br />
+        <strong>das Pfarrteam</strong>
+      </Text>
+    </EmailLayout>
   );
 };
 

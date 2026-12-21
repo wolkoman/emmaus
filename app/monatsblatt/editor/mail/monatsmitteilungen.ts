@@ -1,12 +1,5 @@
-"use server";
-
-import { fetchNewsletterRecipients } from "@/domain/forms/forms-repo";
-import {
-  fetchMonthlyByName,
-  markMonthlyNewsletterSent,
-} from "@/app/(domain)/monthly/monthly-repo";
+import { fetchMonthlyByName } from "@/domain/monthly/monthly-repo";
 import { formatDate } from "@/app/(shared)/Localization";
-import { resolveUserFromServer } from "@/app/(shared)/UserHandler";
 import {
   editorialDeadline,
   evangelienDays,
@@ -17,37 +10,10 @@ import { LETTER_TITLE } from "@/app/monatsblatt/letter";
 import { MonthlyData } from "@/app/monatsblatt/editor/store";
 import { liturgyDayName } from "@/domain/liturgy/liturgy-order";
 import { loadCachedLiturgyData } from "@/domain/liturgy/liturgy-loading";
-import { mailOptions, transporter } from "@/app/(shared)/mail/sendMail";
 import { removeImageTags } from "@/app/(shared)/removeImgTags";
 import MonthlyNewsletter from "@/emails/monthly-newsletter";
 import { Liturgy } from "@/domain/liturgy/liturgy-data";
-import { CpPersonCompetences } from "@/util/cockpit.generated";
-import { render } from "@react-email/components";
 import sanitize from "sanitize-html";
-
-/**
- * Newsletter for the Monatsmitteilungen, sent to the `newsletter` collection
- * (subscribe/confirm flow in app/newsletter):
- *
- *   - the issue must be published first: the mail is the digital version of
- *     what went to print,
- *   - `newsletterSentAt` is stamped BEFORE the mail goes to SMTP, so a retry
- *     after a crash can't deliver twice to the whole list,
- *   - recipients are BCC'd on one mail addressed to admin@emmaus.wien.
- *
- * The mail carries the content itself (no PDF links): every tile of the issue
- * except the paper-only ones (app/monatsblatt/content.ts) becomes a section.
- *
- * `previewMonthlyNewsletter` renders exactly the same mail but sends nothing —
- * that is what the editor shows before anyone confirms.
- */
-
-async function assertEditor(): Promise<void> {
-  const person = await resolveUserFromServer();
-  if (!person?.competences.includes(CpPersonCompetences.WeeklyEditor)) {
-    throw new Error("No authorization");
-  }
-}
 
 /** Article bodies are editor HTML; keep only what mail clients handle well. */
 function mailHtml(html: string): string {
@@ -131,22 +97,17 @@ function newsletterSections(
   });
 }
 
-async function buildNewsletter(
-  name: string,
-  options: { requirePublished?: boolean } = {},
-) {
+export async function monthlyMail(name: string, preview: string) {
   const [record, liturgies] = await Promise.all([
     fetchMonthlyByName(name),
     loadCachedLiturgyData(),
   ]);
   if (!record) throw new Error(`Ausgabe "${name}" nicht gefunden`);
-  if ((options.requirePublished ?? true) && !record.publishedAt) {
-    throw new Error("Diese Ausgabe wurde noch nicht veröffentlicht.");
-  }
   const data = record.data as MonthlyData;
   const deadline = editorialDeadline(data.month);
 
   const mail = MonthlyNewsletter({
+    preview,
     title: record.name,
     coverText: data.coverText || undefined,
     sections: newsletterSections(data, liturgies),
@@ -162,96 +123,5 @@ async function buildNewsletter(
     contactMail: ISSUE_CONTENT_MAIL,
   });
 
-  return {
-    record,
-    subject: `Monatsmitteilungen ${record.name}`,
-    html: await render(mail),
-    text: await render(mail, { plainText: true }),
-  };
-}
-
-/** What the editor needs to decide whether to send. Reads only. */
-export async function monthlyNewsletterStatus(name: string): Promise<{
-  recipients: number;
-  sentAt: string;
-  published: boolean;
-}> {
-  await assertEditor();
-  const [record, allRecipients] = await Promise.all([
-    fetchMonthlyByName(name),
-    fetchNewsletterRecipients(),
-  ]);
-  return {
-    recipients: allRecipients.filter((recipient) => recipient.active).length,
-    sentAt: record?.newsletterSentAt ?? "",
-    published: !!record?.publishedAt,
-  };
-}
-
-/** Renders the mail for review. Sends nothing. */
-export async function previewMonthlyNewsletter(name: string): Promise<string> {
-  await assertEditor();
-  return (await buildNewsletter(name)).html;
-}
-
-/**
- * Sends the mail to a SINGLE address for review. Touches neither the recipient
- * list nor `newsletterSentAt`, and works on unpublished issues too, so it can
- * be used freely while an issue is still being worked on. The subject is
- * prefixed so a test can't be mistaken for the real thing.
- *
- * Note it renders the SAVED issue, not the editor's unsaved state.
- */
-export async function sendMonthlyNewsletterTest(
-  name: string,
-  to: string,
-): Promise<void> {
-  await assertEditor();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
-    throw new Error("Ungültige E-Mail-Adresse");
-  }
-  const { subject, html, text } = await buildNewsletter(name, {
-    requirePublished: false,
-  });
-  await transporter.sendMail({
-    ...mailOptions,
-    to,
-    subject: `[Test] ${subject}`,
-    html,
-    text,
-  });
-}
-
-/**
- * Sends the issue to all active newsletter recipients. Refuses if it already
- * went out — resending needs `newsletterSentAt` cleared in Pocketbase, which
- * is deliberately not something the editor can do by accident.
- */
-export async function sendMonthlyNewsletter(name: string): Promise<string> {
-  await assertEditor();
-  const { record, subject, html, text } = await buildNewsletter(name);
-  if (record.newsletterSentAt) {
-    throw new Error(
-      `Newsletter wurde bereits am ${new Date(
-        record.newsletterSentAt,
-      ).toLocaleString("de-AT")} versendet.`,
-    );
-  }
-
-  const recipients = (await fetchNewsletterRecipients())
-    .filter((recipient) => recipient.active)
-    .map((recipient) => recipient.mail);
-  if (recipients.length === 0) throw new Error("Keine Empfänger");
-
-  // Mark first: see the module note on double delivery.
-  const sentAt = await markMonthlyNewsletterSent(name);
-  await transporter.sendMail({
-    ...mailOptions,
-    to: "admin@emmaus.wien",
-    bcc: recipients,
-    subject,
-    html,
-    text,
-  });
-  return sentAt;
+  return { record, mail };
 }

@@ -62,12 +62,15 @@ export async function fetchMonthlyByName(
 
 /** All monthlies WITHOUT the heavy `data` blobs, newest month first. */
 export async function fetchMonthlySpans(): Promise<
-  Pick<MonthlyRecord, "id" | "name" | "month" | "updated" | "publishedAt">[]
+  Pick<
+    MonthlyRecord,
+    "id" | "name" | "month" | "updated" | "publishedAt" | "newsletterSentAt"
+  >[]
 > {
   const client = await pb();
   const rows = await client.collection("monthlies").getFullList({
     sort: "-month",
-    fields: "id,name,month,updated,publishedAt",
+    fields: "id,name,month,updated,publishedAt,newsletterSentAt",
   });
   return rows as unknown as MonthlyRecord[];
 }
@@ -145,30 +148,6 @@ export async function fetchCurrentPublishedMonthly(): Promise<
     console.warn("Could not load the current monthly", { error });
     return undefined;
   }
-}
-
-/**
- * Stamp an issue as mailed. Called BEFORE handing the mail to SMTP, and it
- * verifies the write (PB drops unknown fields silently): without a persisted
- * marker a retry would send the whole list a second time, so a failure here
- * must stop the send.
- */
-export async function markMonthlyNewsletterSent(name: string): Promise<string> {
-  const existing = await fetchMonthlyByName(name);
-  if (!existing) throw new Error(`Monthly "${name}" not found`);
-  const client = await pb();
-  const newsletterSentAt = new Date().toISOString();
-  const updated = (await client
-    .collection("monthlies")
-    .update(existing.id, { newsletterSentAt })) as unknown as MonthlyRecord;
-  if (!updated.newsletterSentAt) {
-    throw new Error(
-      "Pocketbase hat den Newsletter-Zeitstempel nicht gespeichert — " +
-        "Migration 1729501400_monthly_newsletter.js deployen. Es wurde nichts " +
-        "versendet.",
-    );
-  }
-  return updated.newsletterSentAt;
 }
 
 /** Create or update (by unique name) a monthly. */

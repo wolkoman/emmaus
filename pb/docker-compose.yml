@@ -15,12 +15,14 @@ services:
       - "8090:8090"
     volumes:
       - ./pb_data:/pb_data
+      - ../deploy/helm/pb_hooks:/pb_hooks:ro
       - ../deploy/helm/pb_migrations:/pb_migrations:ro
     command:
       [
         "serve",
         "--http=0.0.0.0:8090",
         "--dir=/pb_data",
+        "--hooksDir=/pb_hooks",
         "--migrationsDir=/pb_migrations",
       ]
     environment:

@@ -18,7 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { NewsletterDialog } from "@/app/monatsblatt/editor/NewsletterDialog";
+import { Links } from "@/app/(shared)/Links";
 import {
   PiCheck,
   PiFilePdf,
@@ -139,7 +139,6 @@ function formatPublishedAt(publishedAt: string): string {
 export function PublishMenu(props: { publication: Publication }) {
   const store = useMonthlyEditorStore();
   const { state, published, publish } = props.publication;
-  const [newsletterOpen, setNewsletterOpen] = useState(false);
 
   return (
     <>
@@ -165,8 +164,16 @@ export function PublishMenu(props: { publication: Publication }) {
               </span>
             </div>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setNewsletterOpen(true)}>
-            <PiMailbox /> Newsletter versenden …
+          <DropdownMenuItem
+            onClick={() =>
+              window.open(
+                Links.Newsletter + "?ausgabe=" + encodeURIComponent(store.name),
+                "_blank",
+                "noopener",
+              )
+            }
+          >
+            <PiMailbox /> Newsletter verwalten …
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -190,11 +197,6 @@ export function PublishMenu(props: { publication: Publication }) {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <NewsletterDialog
-        open={newsletterOpen}
-        onOpenChange={setNewsletterOpen}
-      />
     </>
   );
 }

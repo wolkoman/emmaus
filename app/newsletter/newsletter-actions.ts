@@ -12,7 +12,7 @@ import crypto from "crypto";
 export async function subscribeToNewsletter(
   email: string,
 ): Promise<string | null> {
-  // Validate email format
+  email = email.trim().toLowerCase();
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) {
     return "Ungültige E-Mail-Adresse";

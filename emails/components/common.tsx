@@ -4,7 +4,7 @@ import { colors } from "../styles";
 
 export const EmailLogoHeader = () => {
   return (
-    <Section style={logoSection}>
+    <Section className="mail-logo" style={logoSection}>
       <Img
         src="https://emmaus.wien/logotext.png"
         alt="Pfarre Emmaus am Wienerberg"
@@ -18,18 +18,35 @@ interface EmailImageHeaderProps {
   title: string;
   subtitle: string;
   headerImage?: string;
+  backgroundImage?: string;
 }
 
 export const EmailImageHeader = ({
   title,
   subtitle,
   headerImage,
+  backgroundImage,
 }: EmailImageHeaderProps) => {
   return (
     <>
       <EmailLogoHeader />
 
-      <Section style={headerImage ? header : headerNoImage}>
+      <Section
+        className="mail-header"
+        style={
+          backgroundImage
+            ? {
+                ...headerNoImage,
+                backgroundImage: `linear-gradient(90deg, rgba(10,36,39,0.87), rgba(10,36,39,0.55) 58%, rgba(10,36,39,0.12)), url("${backgroundImage}")`,
+                backgroundPosition: "center",
+                backgroundSize: "cover",
+                padding: "52px 30px",
+              }
+            : headerImage
+              ? header
+              : headerNoImage
+        }
+      >
         <table style={headerTable}>
           <tbody>
             <tr>
@@ -52,20 +69,35 @@ export const EmailImageHeader = ({
 
 interface EmailFooterProps {
   containerWidth?: string;
+  newsletter?: boolean;
 }
 
-export const EmailFooter = ({ containerWidth = "680px" }: EmailFooterProps) => {
+export const EmailFooter = ({
+  newsletter,
+  containerWidth = "680px",
+}: EmailFooterProps) => {
   return (
-    <Section style={{ ...footer, width: containerWidth }}>
+    <Section
+      className="mail-footer"
+      style={{ ...footer, width: "100%", maxWidth: containerWidth }}
+    >
       <Link href="https://emmaus.wien" style={footerLink}>
         Website besuchen
-      </Link>
+      </Link>{" "}
       <Link href="https://emmaus.wien/kontakt" style={footerLink}>
         Kontakt
       </Link>
-
+      {newsletter && (
+        <Text style={footerAddress}>
+          <Link
+            style={footerLink}
+            href="https://www.emmaus.wien/newsletter/abmelden"
+          >
+            Newsletter abmelden
+          </Link>
+        </Text>
+      )}
       <Hr style={footerDivider} />
-
       <Img
         width={60}
         height={60}
@@ -83,7 +115,6 @@ export const EmailFooter = ({ containerWidth = "680px" }: EmailFooterProps) => {
 };
 
 const footer = {
-  maxWidth: "100%",
   margin: "32px auto 0 auto",
   padding: "0 30px",
 };

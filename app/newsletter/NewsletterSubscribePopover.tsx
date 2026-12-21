@@ -64,7 +64,7 @@ export function NewsletterSubscribePopover() {
             <div className="space-y-2">
               <h3 className="text-lg font-semibold">Newsletter abonnieren</h3>
               <p className="text-sm text-neutral-600">
-                Erhalten Sie monatlichen unsere Mitteilungen per E-Mail.
+                Sie erhalten regelmäßige Mitteilungen zum Gemeindeleben.
               </p>
             </div>
 

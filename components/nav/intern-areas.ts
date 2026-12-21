@@ -1,3 +1,7 @@
+import {
+  canEditNewsletter,
+  canSendNewsletter,
+} from "@/domain/newsletter/permissions";
 import { Links } from "@/app/(shared)/Links";
 import { mailboxesFor } from "@/domain/mail/mailboxes";
 import { CpPerson, CpPersonCompetences } from "@/util/cockpit.generated";
@@ -24,6 +28,14 @@ export function internAreas(person: CpPerson): InternArea[] {
       href: Links.MonatsblattEditor,
       title: "Monatsblatt Editor",
       slogan: "Flyer und Plakat für den Monat gestalten",
+    },
+    canEditNewsletter(person) && {
+      icon: "PiMailbox",
+      href: Links.Newsletter,
+      title: "Newsletter",
+      slogan: canSendNewsletter(person)
+        ? "Ausgaben vorbereiten, versenden und Linkaufrufe ansehen"
+        : "Ausgaben vorbereiten und Linkaufrufe ansehen",
     },
     has(CpPersonCompetences.Editor) && {
       icon: "PiNewspaperClipping",

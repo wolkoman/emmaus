@@ -100,6 +100,7 @@ export enum CpPersonCompetences {
   "CalendarAdministration" = "calendar_administration",
   "Editor" = "editor",
   "WeeklyEditor" = "weekly_editor",
+  "NewsletterSend" = "newsletter_send",
   "Reader" = "reader",
   "CommunionMinister" = "communion_minister",
   "Sacristan" = "sacristan",

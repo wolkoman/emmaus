@@ -1,16 +1,6 @@
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Link,
-  Section,
-  Text,
-} from "@react-email/components";
+import { Button, Heading, Link, Section, Text } from "@react-email/components";
 import * as React from "react";
-import { EmailFooter, EmailLogoHeader } from "./components/common";
+import { EmailLayout } from "./components/layout";
 import * as styles from "./styles";
 
 interface LiturgyEvent {
@@ -35,82 +25,74 @@ export const LiturgyNotification = ({
   events = [],
 }: LiturgyNotificationProps) => {
   return (
-    <Html>
-      <Head />
-      <Body style={{ ...styles.main, margin: "20px 0" }}>
-        <Container style={styles.container}>
-          <EmailLogoHeader />
-          <Section style={styles.contentSection}>
-            <Text style={styles.paragraph}>Liebe:r {name}!</Text>
+    <EmailLayout>
+      <Text className="mail-copy" style={styles.paragraph}>
+        Liebe:r {name}!
+      </Text>
 
-            <Text style={styles.paragraph}>
-              Wir freuen uns, Dich über die nächsten Veranstaltungen informieren
-              zu dürfen, bei dem Du zum Dienst eingeteilt bist.
-            </Text>
+      <Text className="mail-copy" style={styles.paragraph}>
+        Wir freuen uns, Dich über die nächsten Veranstaltungen informieren zu
+        dürfen, bei dem Du zum Dienst eingeteilt bist.
+      </Text>
 
-            {events.map((event, index) => (
-              <Section key={index} style={styles.eventSection}>
-                <Text style={styles.eventDate}>{event.date} Uhr</Text>
-                <Heading as="h3" style={styles.h3}>
-                  {event.summary}
-                </Heading>
-                {event.description && (
-                  <Text style={styles.eventDescription}>
-                    {event.description}
-                  </Text>
-                )}
-                <Text style={styles.eventInfo}>
-                  {event.info}: {name}{" "}
-                  {event.link && (
-                    <Link href={event.link} style={styles.readingLink}>
-                      [Link zur Bibelstelle]
-                    </Link>
-                  )}
-                </Text>
-              </Section>
-            ))}
-
-            <Text style={styles.paragraph}>
-              Solltest Du an diesem Termin verhindert sein, würden wir uns
-              freuen, wenn du Dich frühzeitig über nachfolgenden Link austrägst,
-              damit wir eine Vertretung organisieren können. Über diesen Link
-              kann auch die komplette Lektoratsliste mit den entsprechenden
-              Bibelstellen abgerufen werden.
-            </Text>
-
-            <Section style={styles.buttonSection}>
-              <Button href={link} style={styles.button}>
-                Einteilung liturgischer Dienste
-              </Button>
-            </Section>
-
-            <Text style={{ ...styles.paragraph, fontSize: "13px" }}>
-              Der Link ist 90 Tage gültig. Danach ist eine Anmeldung auf
-              emmaus.wien nötig.
-            </Text>
-
-            <Text style={{ ...styles.paragraph, fontSize: "13px" }}>
-              Du kannst Deine Dienste auch{" "}
-              <Link href={calendarLink} style={styles.readingLink}>
-                als Kalender abonnieren
+      {events.map((event, index) => (
+        <Section key={index} style={styles.eventSection}>
+          <Text style={styles.eventDate}>{event.date} Uhr</Text>
+          <Heading as="h3" style={styles.h3}>
+            {event.summary}
+          </Heading>
+          {event.description && (
+            <Text style={styles.eventDescription}>{event.description}</Text>
+          )}
+          <Text style={styles.eventInfo}>
+            {event.info}: {name}{" "}
+            {event.link && (
+              <Link href={event.link} style={styles.readingLink}>
+                [Link zur Bibelstelle]
               </Link>
-              .
-            </Text>
+            )}
+          </Text>
+        </Section>
+      ))}
 
-            <Text style={styles.paragraph}>
-              Im Namen unserer Gemeinde möchten wir uns herzlich für Deinen
-              engagierten und wertvollen Dienst während unserer Gottesdienste
-              danken. Deine Bereitschaft und Dein Einsatz tragen maßgeblich zur
-              feierlichen Gestaltung unserer liturgischen Feiern bei.
-            </Text>
+      <Text className="mail-copy" style={styles.paragraph}>
+        Solltest Du an diesem Termin verhindert sein, würden wir uns freuen,
+        wenn du Dich frühzeitig über nachfolgenden Link austrägst, damit wir
+        eine Vertretung organisieren können. Über diesen Link kann auch die
+        komplette Lektoratsliste mit den entsprechenden Bibelstellen abgerufen
+        werden.
+      </Text>
 
-            <Text style={styles.paragraph}>Beste Grüße!</Text>
-          </Section>
-        </Container>
+      <Section style={styles.buttonSection}>
+        <Button href={link} style={styles.button}>
+          Einteilung liturgischer Dienste
+        </Button>
+      </Section>
 
-        <EmailFooter containerWidth="600px" />
-      </Body>
-    </Html>
+      <Text style={{ ...styles.paragraph, fontSize: "13px" }}>
+        Der Link ist 90 Tage gültig. Danach ist eine Anmeldung auf emmaus.wien
+        nötig.
+      </Text>
+
+      <Text style={{ ...styles.paragraph, fontSize: "13px" }}>
+        Du kannst Deine Dienste auch{" "}
+        <Link href={calendarLink} style={styles.readingLink}>
+          als Kalender abonnieren
+        </Link>
+        .
+      </Text>
+
+      <Text className="mail-copy" style={styles.paragraph}>
+        Im Namen unserer Gemeinde möchten wir uns herzlich für Deinen
+        engagierten und wertvollen Dienst während unserer Gottesdienste danken.
+        Deine Bereitschaft und Dein Einsatz tragen maßgeblich zur feierlichen
+        Gestaltung unserer liturgischen Feiern bei.
+      </Text>
+
+      <Text className="mail-copy" style={styles.paragraph}>
+        Beste Grüße!
+      </Text>
+    </EmailLayout>
   );
 };
 

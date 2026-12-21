@@ -90,7 +90,8 @@ async function ConfirmationContent({
           <div className="mb-2 text-sm text-neutral-600">
             {result.success ? (
               <>
-                Sie erhalten ab sofort die Monatsmitteilungen an{" "}
+                Sie erhalten ab sofort regelmäßige Mitteilungen zum
+                Gemeindeleben an{" "}
                 <span className="text-emmaus font-medium">{result.email}</span>
               </>
             ) : (

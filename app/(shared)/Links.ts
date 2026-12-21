@@ -20,6 +20,7 @@ export const Links = {
       ? `/artikel/${artikel._id}/${slugifyTitle(artikel.title)}`
       : "/artikel",
   Intern: "/intern",
+  Newsletter: "/intern/newsletter",
   DiensteUebersicht: "/liturgische-dienste",
   DiensteKalender: "/liturgische-dienste/kalender.ics",
   DiensteAbmelden: "/liturgische-dienste/abmelden",
