@@ -27,13 +27,20 @@ export function AppShell(props: {
   /** App menus next to the title (e.g. the Monatsblatt's menu bar). */
   menu?: ReactNode;
   center?: ReactNode;
+  inlineMobileCenter?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const inline = props.inlineMobileCenter && !!props.center;
   const backHref = props.backHref ?? Links.Intern;
   return (
     <div className="flex h-dvh flex-col print:block print:h-auto">
-      <header className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:h-14 md:grid-cols-[1fr_auto_1fr] md:py-0 print:hidden">
+      <header
+        className={cn(
+          "grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:h-14 md:grid-cols-[1fr_auto_1fr] md:py-0 print:hidden",
+          inline && "grid-cols-[1fr_auto_1fr] max-sm:gap-x-1 max-sm:px-2",
+        )}
+      >
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3">
           <Link
             href={backHref}
@@ -62,13 +69,24 @@ export function AppShell(props: {
           )}
           <span id={PAGE_TITLE_SLOT} className="contents" />
         </div>
-        {/* Phones have no room beside menu and actions: the switch gets its own row. */}
         {props.center && (
-          <div className="col-span-2 row-start-2 flex justify-center md:col-span-1 md:col-start-2 md:row-start-1">
+          <div
+            className={cn(
+              "flex justify-center",
+              inline
+                ? "col-start-2 row-start-1 max-[380px]:[&_[role=tab]]:px-2 max-[340px]:[&_[role=tab]]:text-xs"
+                : "col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1",
+            )}
+          >
             {props.center}
           </div>
         )}
-        <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 md:col-start-3">
+        <div
+          className={cn(
+            "row-start-1 flex items-center justify-end gap-2",
+            inline ? "col-start-3" : "col-start-2 md:col-start-3",
+          )}
+        >
           {props.actions}
         </div>
       </header>

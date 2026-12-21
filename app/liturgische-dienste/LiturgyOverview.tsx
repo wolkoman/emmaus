@@ -60,6 +60,7 @@ export function LiturgyOverview(props: { initialView?: View }) {
   return (
     <AppShell
       title="Liturgische Dienste"
+      inlineMobileCenter
       center={
         servant && (
           <AppTabs

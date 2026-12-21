@@ -80,6 +80,6 @@ export async function queue<K extends keyof Commands>(
 export function enabled() {
   return (
     process.env.NEWSLETTER_SEND_ENABLED === "true" &&
-    (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production")
+    process.env.VERCEL_ENV === "production"
   );
 }

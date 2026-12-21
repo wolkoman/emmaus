@@ -1,3 +1,4 @@
+import { withNewsletterAccess } from "@/domain/newsletter/access";
 import { Links } from "@/app/(shared)/Links";
 import { resolveUserFromServer } from "@/app/(shared)/UserHandler";
 import { Loading } from "@/components/Loading";
@@ -55,7 +56,8 @@ export default function MeinBereichPage() {
 }
 
 async function InternHome() {
-  const person = await resolveUserFromServer();
+  const session = await resolveUserFromServer();
+  const person = session && (await withNewsletterAccess(session));
   if (!person) redirect(Links.LoginRedirect(Links.Intern));
 
   const name = firstName(person);

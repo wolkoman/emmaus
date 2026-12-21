@@ -1,4 +1,8 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Links } from "@/app/(shared)/Links";
+import { issuePath } from "./paths";
 import { useEffect, useState, useTransition } from "react";
 import {
   AppCard,
@@ -52,18 +56,12 @@ export default function Manager({
   selected?: string;
 }) {
   const [data, setData] = useState(initial);
-  const [source, select] = useState(selected);
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const [name, setName] = useState<string>();
   const [dirty, setDirty] = useState(false);
-  const issue = data.issues.find((i) => i.source === source);
-  function open(id?: string) {
-    setName(undefined);
-    setDirty(false);
-    setMessage("");
-    select(id);
-  }
+  const issue = data.issues.find((i) => i.source === selected);
   function refresh(notice = "") {
     start(async () => {
       try {
@@ -94,7 +92,7 @@ export default function Manager({
                   !dirty ||
                   window.confirm("Ungespeicherte Änderungen verwerfen?")
                 )
-                  open();
+                  router.push(Links.Newsletter);
               }}
             >
               Alle Ausgaben
@@ -123,8 +121,8 @@ export default function Manager({
       ) : (
         !data.enabled && (
           <AppCard className="p-4 text-sm">
-            Versand gesperrt. Entwürfe und Vorschauen sind verfügbar. Testmails
-            und Versandaufträge sind deaktiviert.
+            Sie haben die Versandberechtigung. Der Versand ist derzeit für alle
+            gesperrt, auch für Testmails.
           </AppCard>
         )
       )}
@@ -139,8 +137,7 @@ export default function Manager({
                 try {
                   const id = await createDraft(name);
                   setName(undefined);
-                  setData(await overview());
-                  open(id);
+                  router.push(issuePath(id));
                 } catch {
                   setMessage(
                     "Anlegen nicht bestätigt. Bitte zuerst die Übersicht aktualisieren.",
@@ -191,10 +188,11 @@ export default function Manager({
               {data.issues
                 .filter((i) => i.monthly === monthly)
                 .map((i) => (
-                  <button
+                  <Link
+                    href={issuePath(i.source)}
+                    prefetch={false}
                     key={i.source}
                     className="flex w-full flex-wrap items-center justify-between gap-2 px-5 py-4 text-left hover:bg-neutral-50"
-                    onClick={() => open(i.source)}
                   >
                     <span>
                       <strong>{i.title}</strong>
@@ -207,7 +205,7 @@ export default function Manager({
                       {i.finished ? date(i.finished) : "· " + i.count + " Abos"}{" "}
                       ›
                     </span>
-                  </button>
+                  </Link>
                 ))}
               {!data.issues.some((i) => i.monthly === monthly) && (
                 <p className="p-4">Noch keine Ausgaben.</p>

@@ -1,8 +1,10 @@
 # Newsletter
 
-Unter `/intern/newsletter` erlauben `weekly_editor` oder `newsletter_send` den Zugriff auf Entwürfe, Vorschau und Statistik. Nur ausdrücklich mit `newsletter_send` berechtigte Personen dürfen Testmails senden und den Versand starten oder fortsetzen. Nach der Zuweisung erneut anmelden. Die Newsletterverwaltung ist unabhängig vom Freigabeprozess im Monatsblatt-Editor. Der bisherige BCC-Versand entfällt. Alte Versandmarkierungen bleiben wirksam.
+Unter `/intern/newsletter` erlauben `weekly_editor` oder `newsletter_send` den Zugriff auf Entwürfe, Vorschau und Statistik. Nur ausdrücklich mit `newsletter_send` berechtigte Personen dürfen Testmails senden und den Versand starten oder fortsetzen. Die Versandberechtigung wird beim Aufruf und bei jeder Aktion direkt in PocketBase geprüft. Nach einer Änderung genügt es, die Seite neu zu laden. Die Newsletterverwaltung ist unabhängig vom Freigabeprozess im Monatsblatt-Editor. Der bisherige BCC-Versand entfällt. Alte Versandmarkierungen bleiben wirksam.
 
 ## Ausgaben
+
+Jede Ausgabe hat einen internen Direktlink, zum Beispiel `/intern/newsletter/weihnachten-2026`. Der Link bleibt auch nach einer Umbenennung gültig. Das Öffnen eines Links löst keinen Versand aus.
 
 - Über „Neue Ausgabe“ einen internen Titel eingeben und den Entwurf anlegen. Betreff, Vorschautext und HTML bearbeiten, Desktop- und Mobilansicht prüfen und ausdrücklich speichern. „KI-Auftrag mit Inhalt kopieren“ enthält Schreibregeln, HTML-Beispiele, die zuletzt abgeschlossene Ausgabe mit mindestens einer SMTP-Annahme als Stilbeispiel und den aktuellen Entwurf. Für ältere Versandmarkierungen wird das Beispiel aus dem Monatsblatt rekonstruiert und entsprechend gekennzeichnet. Die Kopie enthält die ursprünglichen Linkziele und keinen Abmeldefuß. Nur für die Weitergabe freigegebene Inhalte an externe Dienste geben.
 - Das HTML beginnt mit einer Überschrift `<h1 data-subtitle="Untertitel">` mit optionalem `data-image`. Absätze, Links, Bilder, Listen und Termintabellen werden serverseitig in React Email neu aufgebaut. Logo, Layout und Abmeldung ergänzt die Vorlage. Eigene Styles und Skripte sind ausgeschlossen.
@@ -14,7 +16,7 @@ Unter `/intern/newsletter` erlauben `weekly_editor` oder `newsletter_send` den Z
 ## Betrieb
 
 1. PocketBase zusammen mit der Migration und dem Hook in `deploy/helm` ausrollen, danach die Website. Die privaten SQL-Tabellen liegen in der PocketBase-Datenbank. Alle Hook-Operationen erfordern die Superuser-Authentifizierung des Servers.
-2. Test- und regulärer Versand sind standardmäßig gesperrt. Die Sperre betrifft keine Anmeldebestätigungen. Erst nach Freigabe und Prüfung der SMTP-Limits `NEWSLETTER_SEND_ENABLED=true` für die Produktionswebsite setzen.
+2. Test- und regulärer Versand sind standardmäßig gesperrt. Die Sperre betrifft keine Anmeldebestätigungen. Nur Vercel Production mit `NEWSLETTER_SEND_ENABLED=true` erlaubt den Versand. Zum Sperren in Doppler `prd` auf `false` setzen und die Website neu deployen.
 3. „Jetzt versenden“ öffnet einen Dialog mit Betreff und Empfängerzahl. Erst „Versand bestätigen“ startet den Direktversand. Die Seite fordert jeweils bis zu fünf Einzelmails für diese Ausgabe an. Die Seite bis zum Abschluss geöffnet lassen. Bei einer Unterbrechung die Ausgabe erneut öffnen und „Versand fortsetzen“ wählen. Bereits bearbeitete Adressen werden übersprungen.
 
 Die Statistik unterscheidet SMTP-Annahme, Fehler, übersprungene und unklare Übergaben. Nach einem Timeout oder einem abgebrochenen Prozess ist die Übergabe unklar. Hängende Aufträge wechseln beim Fortsetzen nach mindestens zehn Minuten auf „Unklar“. Es gibt keinen automatischen Neuversand. SMTP-Annahme ist kein Nachweis der Zustellung. Spätere Unzustellbarkeitsberichte werden nicht ausgewertet.

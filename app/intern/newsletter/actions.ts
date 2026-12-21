@@ -18,31 +18,12 @@ import { build, catalog, draftSource } from "@/domain/newsletter/catalog";
 import { freeze, deliver, validAddress } from "@/domain/newsletter/delivery";
 import { enabled, queue, type Fields } from "@/domain/newsletter/queue";
 
-import { pb } from "@/util/pocketbase";
-import { CpPersonCompetences, type CpPerson } from "@/util/cockpit.generated";
-
-// A signed session can outlive a permission revocation.
-async function requireSender(person: CpPerson) {
-  if (!canSendNewsletter(person) || !person._id)
-    throw Error("Kein Versandrecht");
-  const client = await pb();
-  const current = await client
-    .collection("persons")
-    .getFirstListItem(
-      client.filter('cockpit_id = {:id} || (cockpit_id = "" && id = {:id})', {
-        id: person._id,
-      }),
-      { fields: "active,competences" },
-    );
-  if (
-    !current.active ||
-    !current.competences?.includes(CpPersonCompetences.NewsletterSend)
-  )
-    throw Error("Kein Versandrecht");
-}
+import { draftSourceKey } from "./paths";
+import { withNewsletterAccess } from "@/domain/newsletter/access";
 
 async function editor() {
-  const person = await resolveUserFromServer();
+  const session = await resolveUserFromServer();
+  const person = session && (await withNewsletterAccess(session));
   if (!person || !canEditNewsletter(person)) throw Error("Kein Zugriff");
   return person;
 }
@@ -103,7 +84,7 @@ export async function createDraft(name: string) {
   if (!validTitle(name)) throw Error("Ungültiger Titel");
   const title = name.trim();
   const id = randomBytes(16).toString("hex");
-  const source = "custom-" + id;
+  const source = draftSourceKey(title, id);
   await queue("save", {
     id,
     source,
@@ -179,7 +160,7 @@ export async function change(
       return null;
     }
     if (!enabled()) return "Der Versand ist gesperrt.";
-    await requireSender(person);
+    if (!canSendNewsletter(person)) return "Keine Versandberechtigung.";
     if (
       content.includes("[Einstieg zum Anlass]") ||
       content.includes("[Überschrift]") ||
@@ -227,7 +208,7 @@ export async function change(
 export async function sendBatch(id: string) {
   const person = await editor();
   if (!enabled() || !/^[a-f0-9]{32}$/.test(id)) throw Error("Versand gesperrt");
-  await requireSender(person);
+  if (!canSendNewsletter(person)) throw Error("Keine Versandberechtigung");
   const started = Date.now();
   let processed = 0;
   while (processed < 5 && Date.now() - started < 15000) {
