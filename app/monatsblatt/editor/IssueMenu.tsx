@@ -69,7 +69,7 @@ export const MENUBAR_TRIGGER =
 /**
  * Document-style header: the open issue as title, a menu bar below it —
  * "Datei" (new/open issue), "Termine" (calendar range and refresh), plus
- * `children` (the "Veröffentlichen" menu).
+ * `children` (the PDF menu).
  */
 export function IssueMenu(props: { children?: React.ReactNode }) {
   const store = useMonthlyEditorStore();

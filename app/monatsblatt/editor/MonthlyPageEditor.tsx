@@ -18,6 +18,7 @@ import { LayoutSection } from "@/app/monatsblatt/editor/LayoutSection";
 import { PosterEditor } from "@/app/monatsblatt/editor/PosterEditor";
 import {
   PublicationStatus,
+  SaveButton,
   PublishMenu,
   usePublication,
 } from "@/app/monatsblatt/editor/PublishMenu";
@@ -253,8 +254,9 @@ export default function MonthlyPageEditor(props: { liturgies: Liturgy[] }) {
           }}
         />
       }
-      actions={<PublicationStatus publication={publication} />}
+      actions={<SaveButton publication={publication} />}
     >
+      <PublicationStatus key={store.name} publication={publication} />
       {/* Only the active layout is mounted: a hidden (display:none) one
             would measure zero heights in its events flow. */}
       {view === "flyer" ? (

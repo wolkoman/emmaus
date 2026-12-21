@@ -3,13 +3,18 @@
 import {
   fetchMonthlyByName as repoFetchByName,
   fetchMonthlySpans,
-  setMonthlyPublication,
   upsertMonthlyRecord,
-  type MonthlyPublication,
 } from "@/app/(domain)/monthly/monthly-repo";
 import { startPdfRender } from "@/app/(domain)/render/render-actions";
-import type { RenderRecord } from "@/app/(domain)/render/render-repo";
-import { layoutPrintJob, type MonthlyLayout } from "@/app/monatsblatt/poster";
+import {
+  hasInsert,
+  pending,
+  printJob,
+  publish,
+  requestReview,
+  status,
+} from "@/domain/monthly/approval";
+import type { MonthlyLayout } from "@/app/monatsblatt/poster";
 import {
   normalizeTypography,
   sanitizeLetterHtml,
@@ -28,7 +33,7 @@ import { resolveUserFromServer } from "@/app/(shared)/UserHandler";
 import { pb } from "@/util/pocketbase";
 import { pbFileUrl } from "@/util/pb-files";
 import { CpPersonCompetences } from "@/util/cockpit.generated";
-import { revalidateTag } from "next/cache";
+
 import sanitize from "sanitize-html";
 import { z } from "zod";
 
@@ -45,10 +50,39 @@ export async function upsertMonthly(
   name: string,
   month: string,
   data: unknown,
-): Promise<void> {
+  request = false,
+) {
   await assertEditor();
-  await upsertMonthlyRecord({ name, month, data });
-  revalidateTag("monthly", "hours");
+  if (
+    !name.trim() ||
+    /[\/\r\n]/.test(name) ||
+    !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+    !data ||
+    typeof data !== "object" ||
+    !("month" in data) ||
+    data.month !== month ||
+    !("name" in data) ||
+    data.name !== name
+  )
+    throw Error("Ungültige Ausgabe");
+  const saved = await upsertMonthlyRecord({ name, month, data });
+  if (saved.approvedAt) {
+    try {
+      await publish(saved);
+    } catch {
+      return "renderError";
+    }
+    return "rendering";
+  }
+  if (request && !pending(saved)) {
+    try {
+      await requestReview(saved);
+    } catch {
+      return "mailError";
+    }
+    return "requested";
+  }
+  return "saved";
 }
 
 export async function fetchMonthlyVersions(): Promise<
@@ -62,71 +96,25 @@ export async function fetchMonthlyVersions(): Promise<
   }));
 }
 
-/**
- * Publication step 1: render the layouts of a saved issue (flyer, A3 poster
- * and, if the issue has one, the Einlage). The render pods fetch the print
- * routes over the network, so the issue must already be saved — the editor's
- * "Veröffentlichen" saves first.
- *
- * Returns the pending render records; the caller polls them
- * (`pollPdfRender`) and finishes with `completeMonthlyPublication`. Rendering
- * is not awaited here on purpose: a job takes tens of seconds, well beyond
- * what a serverless function should hold open (docs/pdf-render-jobs.md).
- */
-export async function startMonthlyRenders(
-  name: string,
-  withInsert: boolean,
-): Promise<{
-  flyer: RenderRecord;
-  poster: RenderRecord;
-  insert: RenderRecord | null;
-}> {
-  await assertEditor();
-  const render = (layout: MonthlyLayout) => {
-    const { path, widthMm, heightMm } = layoutPrintJob(layout, name);
-    return startPdfRender(path, { widthMm, heightMm });
-  };
-  const [flyer, poster, insert] = await Promise.all([
-    render("flyer"),
-    render("poster"),
-    withInsert ? render("insert") : null,
-  ]);
-  return { flyer, poster, insert };
-}
-
-/**
- * Publication step 2: store the finished PDFs on the issue and stamp the
- * generation date. Only called once all renders succeeded, so a failed run
- * leaves the previous publication (and its links) intact.
- */
-export async function completeMonthlyPublication(
-  name: string,
-  pdfs: Omit<MonthlyPublication, "publishedAt">,
-): Promise<MonthlyPublication> {
-  await assertEditor();
-  const publication: MonthlyPublication = {
-    ...pdfs,
-    publishedAt: new Date().toISOString(),
-  };
-  await setMonthlyPublication(name, publication);
-  // The public /monatsblatt page reads the issue through the same cache tag.
-  revalidateTag("monthly", "hours");
-  return publication;
-}
-
-/** Publication of an issue, for the editor's "zuletzt veröffentlicht" hint. */
-export async function fetchMonthlyPublication(
-  name: string,
-): Promise<MonthlyPublication | undefined> {
+export async function fetchMonthlyPublication(name: string) {
   await assertEditor();
   const record = await repoFetchByName(name);
-  if (!record) return undefined;
-  return {
-    flyerPdfUrl: record.flyerPdfUrl ?? "",
-    posterPdfUrl: record.posterPdfUrl ?? "",
-    insertPdfUrl: record.insertPdfUrl ?? "",
-    publishedAt: record.publishedAt ?? "",
-  };
+  return record ? status(record) : null;
+}
+
+export async function draftPdf(name: string, layout: MonthlyLayout) {
+  await assertEditor();
+  const r = await repoFetchByName(name);
+  if (
+    !r ||
+    r.approvedAt ||
+    !r.draftVersion ||
+    !["flyer", "poster", "insert"].includes(layout) ||
+    (layout === "insert" && !hasInsert(r))
+  )
+    throw Error("Bitte den Entwurf zuerst speichern.");
+  const { path, widthMm, heightMm } = printJob(r, layout);
+  return (await startPdfRender(path, { widthMm, heightMm })).id;
 }
 
 export async function fetchMonthlyDataByName(

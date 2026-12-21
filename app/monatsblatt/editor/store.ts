@@ -327,16 +327,14 @@ export const useMonthlyEditorStore = create(
             set({ papalIntention: loaded });
           }
         },
-        save: async () => {
+        save: async (request = false) => {
+          const data = monthlyDataOf(get());
           set({ loading: true });
-          const data = Object.fromEntries(
-            Object.entries(get()).filter(
-              ([, value]) => typeof value != "function",
-            ),
-          );
-          await upsertMonthly(get().name, get().month, data).finally(() =>
-            set({ loading: false }),
-          );
+          try {
+            return await upsertMonthly(data.name, data.month, data, request);
+          } finally {
+            set({ loading: false });
+          }
         },
         loadVersion: async (name: string) => {
           const data = await fetchMonthlyDataByName(name);

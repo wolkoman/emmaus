@@ -1,254 +1,291 @@
 "use client";
-
-import { pollPdfRender } from "@/app/(domain)/render/render-actions";
-import type { MonthlyPublication } from "@/app/(domain)/monthly/monthly-repo";
+import { useEffect, useState } from "react";
+import { pollPdfRender } from "@/domain/render/render-actions";
+import { draftPdf, fetchMonthlyPublication } from "./actions";
+import { useMonthlyEditorStore } from "./store";
+import { MENUBAR_TRIGGER } from "./IssueMenu";
+import { Button } from "@/components/ui/button";
 import {
-  completeMonthlyPublication,
-  fetchMonthlyPublication,
-  startMonthlyRenders,
-} from "@/app/monatsblatt/editor/actions";
-import { useMonthlyEditorStore } from "@/app/monatsblatt/editor/store";
-import { layoutPrintJob } from "@/app/monatsblatt/poster";
-import { MENUBAR_TRIGGER } from "@/app/monatsblatt/editor/IssueMenu";
-import { useEffect, useRef, useState } from "react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Links } from "@/app/(shared)/Links";
-import {
-  PiCheck,
-  PiFilePdf,
-  PiMailbox,
-  PiUploadSimple,
-  PiWarning,
-} from "react-icons/pi";
-import { RiLoader4Fill } from "react-icons/ri";
+import type { MonthlyLayout } from "../poster";
+import { PiFilePdf } from "react-icons/pi";
 
-/**
- * Publishing of a Monatsblatt issue ("Veröffentlichen" menu). It runs:
- *
- *   1. save the issue (the render pods fetch the print routes, so the state
- *      must be in Pocketbase first),
- *   2. render all layouts (flyer, A3 poster, Einlage if any) as PDFs,
- *   3. store the links and the generation date on the issue's row.
- *
- * Step 3 only runs when all renders succeeded, so a half-published issue can
- * never exist: a failed run keeps the previous PDFs and date. Polling happens
- * here rather than in a server action because a render takes tens of seconds
- * (docs/pdf-render-jobs.md).
- */
+type Info = Awaited<ReturnType<typeof fetchMonthlyPublication>>;
+type Publication = ReturnType<typeof usePublication>;
+const labels = { flyer: "Flyer", poster: "Plakat", insert: "Einlage" };
 
-const RENDER_TIMEOUT_MS = 4 * 60_000;
-const POLL_INTERVAL_MS = 3000;
-
-async function awaitRender(id: string): Promise<string> {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < RENDER_TIMEOUT_MS) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    const record = await pollPdfRender(id);
-    if (record.status === "done") return record.pdfUrl;
-    if (record.status === "error") {
-      throw new Error(record.error || "Rendern fehlgeschlagen");
-    }
+function describe(info: Info | undefined) {
+  if (info === undefined) return "Freigabe wird geprüft …";
+  if (info?.approvedAt) {
+    if (info.current)
+      return (
+        "Freigegeben · Veröffentlicht am " +
+        new Date(info.publishedAt).toLocaleString("de-AT", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Europe/Vienna",
+        })
+      );
+    if (info.rendering) return "Freigegeben · PDFs werden erstellt …";
+    return "Freigegeben · Bitte erneut speichern, um die PDFs zu erstellen.";
   }
-  throw new Error("Zeitüberschreitung beim Rendern");
+  if (info?.pending)
+    return (
+      "Freigabe angefragt am " +
+      new Date(info.requestedAt).toLocaleDateString("de-AT", {
+        timeZone: "Europe/Vienna",
+      })
+    );
+  if (info?.requestedAt) return "Freigabelink abgelaufen";
+  return "Nicht freigegeben";
 }
 
-export type Publication = ReturnType<typeof usePublication>;
-
-/** Publication state of the open issue, shared by the menu and the status. */
 export function usePublication() {
   const store = useMonthlyEditorStore();
-  const [state, setState] = useState<
-    | { phase: "idle" }
-    | { phase: "working"; label: string }
-    | { phase: "error"; message: string }
-  >({ phase: "idle" });
-  const [published, setPublished] = useState<MonthlyPublication | null>(null);
-  const busy = useRef(false);
+  const name = store.name;
+  const [info, setInfo] = useState<Info>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [download, setDownload] = useState("");
+  const [failed, setFailed] = useState(false);
 
-  // Links of the last run, so they survive a reload / version switch.
   useEffect(() => {
-    setPublished(null);
-    if (!store.name) return;
+    if (!name || busy) return;
     let active = true;
-    fetchMonthlyPublication(store.name)
-      .then((publication) => {
-        if (active && publication?.publishedAt) setPublished(publication);
-      })
-      .catch(() => {});
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      let delay = 30000;
+      try {
+        const next = await fetchMonthlyPublication(name);
+        if (active) {
+          setInfo(next);
+          if (next?.approvedAt) {
+            setDownload("");
+            setMessage((previous) =>
+              previous === "Anfrage an Zvonko gesendet." ? "" : previous,
+            );
+          }
+          setFailed(false);
+          if (next?.rendering) delay = 3000;
+        }
+      } catch {
+        if (active) setFailed(true);
+      }
+      if (active) timer = setTimeout(refresh, delay);
+    }
+    void refresh();
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [store.name]);
+  }, [name, busy]);
+  useEffect(() => {
+    setMessage("");
+    setInfo(undefined);
+    setDownload("");
+    setFailed(false);
+    setBusy(false);
+  }, [name]);
 
-  async function publish() {
-    if (busy.current || !store.name) return;
-    busy.current = true;
+  async function save(request = false) {
+    if (!name || busy) return;
+    setBusy(true);
+    setMessage("");
+    setDownload("");
     try {
-      setState({ phase: "working", label: "Speichern…" });
-      await store.save();
+      const result = await store.save(request);
+      if (useMonthlyEditorStore.getState().name !== name) return;
 
-      setState({ phase: "working", label: "PDFs werden erstellt…" });
-      const { flyer, poster, insert } = await startMonthlyRenders(
-        store.name,
-        !!store.hasInsert,
+      setMessage(
+        {
+          saved: "Gespeichert.",
+          requested: "Anfrage an Zvonko gesendet.",
+          mailError:
+            "Gespeichert. Die Anfrage konnte nicht bestätigt werden. Bitte prüfen Sie den Freigabestatus.",
+          renderError:
+            "Gespeichert. Die PDFs konnten nicht erstellt werden. Bitte erneut speichern.",
+          rendering: "",
+        }[result],
       );
-      const [flyerPdfUrl, posterPdfUrl, insertPdfUrl] = await Promise.all([
-        awaitRender(flyer.id),
-        awaitRender(poster.id),
-        insert ? awaitRender(insert.id) : "",
-      ]);
-
-      setState({ phase: "working", label: "Veröffentlichen…" });
-      setPublished(
-        await completeMonthlyPublication(store.name, {
-          flyerPdfUrl,
-          posterPdfUrl,
-          insertPdfUrl,
-        }),
+    } catch {
+      setMessage(
+        "Speichern konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
       );
-      setState({ phase: "idle" });
-    } catch (err) {
-      setState({
-        phase: "error",
-        message: err instanceof Error ? err.message : String(err),
-      });
     } finally {
-      busy.current = false;
+      setBusy(false);
     }
   }
-
-  return { state, published, publish };
+  async function pdf(layout: MonthlyLayout) {
+    if (!info || busy) return;
+    if (info.approvedAt) {
+      if (info[layout]) window.open(info[layout], "_blank", "noopener");
+      return;
+    }
+    setBusy(true);
+    setMessage("PDF wird erstellt …");
+    setDownload("");
+    try {
+      const id = await draftPdf(name, layout);
+      for (let i = 0; i < 80; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if (useMonthlyEditorStore.getState().name !== name) return;
+        const record = await pollPdfRender(id);
+        if (record.status === "error") break;
+        if (record.status === "done") {
+          setDownload(record.pdfUrl);
+          setMessage("");
+          return;
+        }
+      }
+      throw Error();
+    } catch {
+      setMessage(
+        "PDF konnte nicht erstellt werden. Bitte den Entwurf speichern und erneut versuchen.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return {
+    info,
+    busy: busy || store.loading,
+    message,
+    download,
+    failed,
+    save,
+    pdf,
+    name,
+  };
 }
 
-function formatPublishedAt(publishedAt: string): string {
-  return new Date(publishedAt).toLocaleString("de-AT", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-/** "Veröffentlichen" entry of the editor's menu bar (next to "Datei"). */
-export function PublishMenu(props: { publication: Publication }) {
-  const store = useMonthlyEditorStore();
-  const { state, published, publish } = props.publication;
-
+export function PublishMenu({ publication: p }: { publication: Publication }) {
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          disabled={!store.name}
-          render={<button className={MENUBAR_TRIGGER} />}
-        >
-          Veröffentlichen
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-64">
-          <DropdownMenuItem
-            disabled={state.phase === "working"}
-            onClick={publish}
-          >
-            <PiUploadSimple />
-            <div className="flex flex-col">
-              Jetzt veröffentlichen
-              <span className="text-xs text-black/50">
-                {store.hasInsert
-                  ? "Speichert und erstellt Flyer-, Plakat- und Einlage-PDF"
-                  : "Speichert und erstellt Flyer- und Plakat-PDF"}
-              </span>
-            </div>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() =>
-              window.open(
-                Links.Newsletter + "?ausgabe=" + encodeURIComponent(store.name),
-                "_blank",
-                "noopener",
-              )
-            }
-          >
-            <PiMailbox /> Newsletter verwalten …
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            disabled={!published}
-            onClick={() => window.open(published?.flyerPdfUrl, "_blank")}
-          >
-            <PiFilePdf /> Flyer-PDF öffnen
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={!published}
-            onClick={() => window.open(published?.posterPdfUrl, "_blank")}
-          >
-            <PiFilePdf /> Plakat-PDF öffnen
-          </DropdownMenuItem>
-          {published?.insertPdfUrl && (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={!p.info || p.busy}
+        render={<button className={MENUBAR_TRIGGER} />}
+      >
+        PDF
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        {(["flyer", "poster", "insert"] as const).map((layout) => {
+          if (layout === "insert" && !p.info?.withInsert) return null;
+          return (
             <DropdownMenuItem
-              onClick={() => window.open(published.insertPdfUrl, "_blank")}
+              key={layout}
+              disabled={!!p.info?.approvedAt && !p.info[layout]}
+              onClick={() => p.pdf(layout)}
             >
-              <PiFilePdf /> Einlage-PDF öffnen
+              <PiFilePdf />
+              {labels[layout]}{" "}
+              {p.info?.approvedAt ? "öffnen" : "als Entwurfs-PDF erstellen"}
             </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-/** Right side of the header: what happened to the issue, never an action. */
-export function PublicationStatus(props: { publication: Publication }) {
-  const store = useMonthlyEditorStore();
-  const { state, published } = props.publication;
-  if (!store.name) return null;
-
+export function SaveButton({ publication: p }: { publication: Publication }) {
   return (
-    <div className="relative text-xs text-black/60">
-      {state.phase === "working" ? (
-        <span className="flex items-center gap-1.5">
-          <RiLoader4Fill className="animate-spin" /> {state.label}
-        </span>
-      ) : state.phase === "error" ? (
-        <span className="flex items-center gap-1.5 text-red-700">
-          <PiWarning /> Veröffentlichen fehlgeschlagen
-        </span>
-      ) : published ? (
-        <span className="flex items-center gap-1.5">
-          <PiCheck className="text-emmaus" /> Veröffentlicht am{" "}
-          {formatPublishedAt(published.publishedAt)}
-        </span>
-      ) : (
-        "Noch nicht veröffentlicht"
-      )}
+    <Button
+      size="sm"
+      disabled={!p.name || p.busy || p.info === undefined}
+      onClick={() => p.save()}
+    >
+      Speichern
+    </Button>
+  );
+}
 
-      {state.phase === "error" && (
-        <div className="absolute top-full right-0 z-50 mt-3 flex w-80 flex-col items-start gap-1 rounded-md border border-red-200 bg-red-50 p-2 text-red-800">
-          {state.message}
-          <div className="flex gap-3">
-            {(
-              [
-                ["flyer", "Flyer"],
-                ["poster", "Plakat"],
-                ...(store.hasInsert ? [["insert", "Einlage"] as const] : []),
-              ] as const
-            ).map(([layout, label]) => (
-              <a
-                key={layout}
-                href={layoutPrintJob(layout, store.name).path}
-                target="_blank"
-                className="underline"
-              >
-                Druckansicht {label}
-              </a>
-            ))}
-          </div>
-        </div>
+export function PublicationStatus({
+  publication: p,
+}: {
+  publication: Publication;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!p.name) return null;
+  const canRequest =
+    p.info !== undefined &&
+    !p.info?.approvedAt &&
+    !p.info?.pending &&
+    !p.failed;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-white px-4 py-2 text-sm print:hidden">
+      <div role="status" className="flex flex-wrap items-center gap-3">
+        <strong>
+          {p.failed ? "Freigabestatus nicht verfügbar" : describe(p.info)}
+        </strong>
+        {p.message && <span>{p.message}</span>}
+        {p.download && (
+          <a
+            href={p.download}
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            Entwurfs-PDF öffnen
+          </a>
+        )}
+      </div>
+      {canRequest && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={p.busy}
+          onClick={() => setOpen(true)}
+        >
+          Freigabe ansuchen
+        </Button>
       )}
+      <Dialog open={open && canRequest} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Freigabe für {p.name} ansuchen?</DialogTitle>
+            <DialogDescription>
+              Der Pfarrer muss das gesamte Monatsblatt einmal freigeben. Wir
+              speichern den aktuellen Stand und schicken Pfarrer Zvonko
+              Brezovski per E-Mail einen persönlichen Link zur Vorschau. Der
+              Link gilt sieben Tage.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm">
+            Bis zur Freigabe erscheinen die PDFs nicht auf der Website und
+            tragen das Wasserzeichen „NICHT FREIGEGEBEN“. Danach aktualisiert
+            jedes Speichern die öffentliche Ausgabe ohne weitere Freigabe.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button
+              disabled={p.busy || !canRequest}
+              onClick={() => {
+                setOpen(false);
+                void p.save(true);
+              }}
+            >
+              Anfrage senden
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

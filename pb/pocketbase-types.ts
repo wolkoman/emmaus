@@ -212,6 +212,14 @@ export type LiturgyRostersRecord = {
 };
 
 export type MonthliesRecord<Tdata = unknown> = {
+  draftVersion?: string;
+  publishedVersion?: string;
+  approvedAt?: IsoDateString;
+  requestedAt?: IsoDateString;
+  reviewHash?: string;
+  publicationJobs?: string;
+  publishedData?: null | Tdata;
+  insertPdfUrl?: string;
   created: IsoAutoDateString;
   data?: null | Tdata;
   flyerPdfUrl?: string;

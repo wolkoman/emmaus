@@ -1,4 +1,8 @@
-import { fetchMonthlyForPrint } from "@/app/monatsblatt/fetchMonthly.server";
+import { Watermark } from "@/app/monatsblatt/print/Watermark";
+import {
+  fetchMonthlyForPrint,
+  type PrintProps,
+} from "@/app/monatsblatt/fetchMonthly.server";
 import { EventsFlowProvider } from "@/app/monatsblatt/EventsFlow";
 import { eventsSlotIds, FlyerSheet } from "@/app/monatsblatt/FlyerSheet";
 import { InsertSheet } from "@/app/monatsblatt/InsertSheet";
@@ -26,16 +30,12 @@ import "@fontsource/source-sans-3/700.css";
  * front and back each carrying the Einlage panel three times (InsertSheet).
  * Rendered by the same PDF job as the flyer (docs/pdf-render-jobs.md).
  *
- * Must stay publicly reachable without auth: the render pod fetches it
- * anonymously.
+ * Anonymous print access requires a revision-specific read key.
  */
 
-async function InsertPrintContent(props: {
-  params: Promise<{ name: string }>;
-}) {
-  const { name } = await props.params;
+async function InsertPrintContent(props: PrintProps) {
   const [record, liturgies] = await Promise.all([
-    fetchMonthlyForPrint(decodeURIComponent(name)),
+    fetchMonthlyForPrint(props),
     loadCachedLiturgyData(),
   ]);
   if (!record) notFound();
@@ -76,13 +76,16 @@ async function InsertPrintContent(props: {
           {INSERT_PANELS.map((panelId, i) => (
             <div
               key={panelId}
+              data-monthly-sheet={record.approved ? "approved" : "draft"}
               style={{
                 width: `${SHEET_WIDTH_MM}mm`,
                 height: `${SHEET_HEIGHT_MM}mm`,
                 breakAfter: i < INSERT_PANELS.length - 1 ? "page" : undefined,
                 overflow: "hidden",
+                position: "relative",
               }}
             >
+              {!record.approved && <Watermark />}
               <InsertSheet
                 panelId={panelId}
                 data={data}
@@ -96,13 +99,11 @@ async function InsertPrintContent(props: {
   );
 }
 
-export default function MonthlyInsertPrintPage(props: {
-  params: Promise<{ name: string }>;
-}) {
+export default function MonthlyInsertPrintPage(props: PrintProps) {
   // cacheComponents requires uncached data inside <Suspense>.
   return (
     <Suspense fallback={null}>
-      <InsertPrintContent params={props.params} />
+      <InsertPrintContent {...props} />
     </Suspense>
   );
 }

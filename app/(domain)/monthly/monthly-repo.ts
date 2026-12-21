@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { pb } from "@/util/pocketbase";
 
 /**
@@ -12,8 +13,14 @@ export interface MonthlyRecord {
   month: string; // "YYYY-MM"
   data: unknown;
   updated: string;
+  draftVersion: string;
+  publishedVersion: string;
+  publicationJobs: string;
+  approvedAt: string;
+  requestedAt: string;
+  reviewHash: string;
   /**
-   * Publication result: the PDFs of the last "Veröffentlichen" run and when
+   * Publication result: the PDFs of the last completed approved render and when
    * they were generated. All three are empty until an issue is published, and
    * they are written together (never by the editor's save), so the links
    * always match `publishedAt`.
@@ -52,7 +59,10 @@ export async function fetchMonthlyByName(
   try {
     const rec = await client
       .collection("monthlies")
-      .getFirstListItem(client.filter("name = {:name}", { name }));
+      .getFirstListItem(client.filter("name = {:name}", { name }), {
+        fields:
+          "id,name,month,updated,data,draftVersion,publishedVersion,publicationJobs,approvedAt,requestedAt,reviewHash,flyerPdfUrl,posterPdfUrl,insertPdfUrl,publishedAt,newsletterSentAt",
+      });
     return rec as unknown as MonthlyRecord;
   } catch (err) {
     if (isNotFound(err)) return undefined;
@@ -76,36 +86,6 @@ export async function fetchMonthlySpans(): Promise<
 }
 
 /**
- * Store the result of a publication run. Separate columns (not part of the
- * opaque `data` blob) so the editor's next save can't wipe the links.
- */
-export async function setMonthlyPublication(
-  name: string,
-  publication: MonthlyPublication,
-): Promise<void> {
-  const existing = await fetchMonthlyByName(name);
-  if (!existing) throw new Error(`Monthly "${name}" not found`);
-  const client = await pb();
-  const updated = (await client
-    .collection("monthlies")
-    .update(existing.id, publication)) as unknown as MonthlyPublication;
-  // PB drops unknown fields silently, so a missing migration would look like a
-  // successful publication that stored nothing. Verify instead of hoping.
-  if (!updated.publishedAt) {
-    throw new Error(
-      "Pocketbase hat die Publikationsfelder nicht gespeichert — Migration " +
-        "1729501300_monthly_publication.js deployen.",
-    );
-  }
-  if (publication.insertPdfUrl && !updated.insertPdfUrl) {
-    throw new Error(
-      "Pocketbase hat den Einlage-Link nicht gespeichert — Migration " +
-        "1729502200_monthly_insert_pdf.js deployen.",
-    );
-  }
-}
-
-/**
  * The issue the public page shows: published, its covered date range includes
  * today, and among those the highest issue month.
  *
@@ -123,27 +103,47 @@ export async function fetchCurrentPublishedMonthly(): Promise<
 > {
   try {
     const client = await pb();
-    // The date range lives inside the opaque `data` blob, so it can't be part
+    // The date range lives inside the opaque published snapshot, so it can't be part
     // of the PB filter. Newest months first; the answer is the first match,
     // and looking three issues back is plenty for a monthly publication.
     const page = await client.collection("monthlies").getList(1, 3, {
-      filter: "publishedAt != ''",
+      filter: "approvedAt != '' && publishedAt != ''",
       sort: "-month",
       fields:
-        "name,month,data,publishedAt,flyerPdfUrl,posterPdfUrl,insertPdfUrl",
+        "name,month,publishedData,publishedAt,flyerPdfUrl,posterPdfUrl,insertPdfUrl",
     });
     const today = new Date().toISOString().slice(0, 10);
-    return (page.items as unknown as PublishedMonthly[]).find((issue) => {
-      const range = (
-        issue.data as { dateRange?: { start?: string; end?: string } } | null
-      )?.dateRange;
-      return (
-        !!range?.start &&
-        !!range.end &&
-        range.start <= today &&
-        today <= range.end
-      );
-    });
+    return page.items
+      .map(
+        ({
+          name,
+          month,
+          publishedData,
+          publishedAt,
+          flyerPdfUrl,
+          posterPdfUrl,
+          insertPdfUrl,
+        }) => ({
+          name,
+          month,
+          data: publishedData,
+          publishedAt,
+          flyerPdfUrl,
+          posterPdfUrl,
+          insertPdfUrl,
+        }),
+      )
+      .find((issue) => {
+        const range = (
+          issue.data as { dateRange?: { start?: string; end?: string } } | null
+        )?.dateRange;
+        return (
+          !!range?.start &&
+          !!range.end &&
+          range.start <= today &&
+          today <= range.end
+        );
+      });
   } catch (error) {
     console.warn("Could not load the current monthly", { error });
     return undefined;
@@ -155,12 +155,21 @@ export async function upsertMonthlyRecord(monthly: {
   name: string;
   month: string;
   data: unknown;
-}): Promise<void> {
+}): Promise<MonthlyRecord> {
   const client = await pb();
   const existing = await fetchMonthlyByName(monthly.name);
-  if (existing) {
-    await client.collection("monthlies").update(existing.id, monthly);
-  } else {
-    await client.collection("monthlies").create(monthly);
-  }
+  if (existing && existing.month !== monthly.month)
+    throw Error("Ausgabe und Monat stimmen nicht überein.");
+  const values = {
+    ...monthly,
+    draftVersion: randomBytes(24).toString("hex"),
+    publicationJobs: "",
+  };
+  const collection = client.collection("monthlies");
+  const saved = (await (existing
+    ? collection.update(existing.id, values)
+    : collection.create(values))) as unknown as MonthlyRecord;
+  if (saved.draftVersion !== values.draftVersion)
+    throw Error("Freigabe-Migration fehlt.");
+  return saved;
 }

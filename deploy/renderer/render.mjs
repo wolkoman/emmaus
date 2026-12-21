@@ -126,6 +126,15 @@ async function main() {
             "Print page never became ready ([data-print-waiting] persisted)",
           );
         });
+      // Next can stream a not-found or error page with HTTP 200. Never
+      // promote that response as the PDF of an approved issue.
+      const print = new URL(record.url);
+      if (print.pathname.startsWith("/monatsblatt/print/") && print.searchParams.has("v")) {
+        const expected = print.pathname.endsWith("/poster") ? 1 : 2;
+        if ((await page.locator("[data-monthly-sheet]").count()) !== expected) {
+          throw new Error("Monatsblatt print sheets missing or superseded");
+        }
+      }
       pdf = await page.pdf({
         width: `${widthMm}mm`,
         height: `${heightMm}mm`,

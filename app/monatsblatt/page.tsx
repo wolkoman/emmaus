@@ -1,4 +1,5 @@
-import { fetchPublishedMonthly } from "@/app/monatsblatt/fetchMonthly.server";
+import { fetchCurrentPublishedMonthly } from "@/domain/monthly/monthly-repo";
+import { connection } from "next/server";
 import {
   editorialDeadline,
   ISSUE_CONTENT_MAIL,
@@ -20,7 +21,7 @@ import { PiFilePdf } from "react-icons/pi";
  * (with its Einlage, if the issue has one) and the A3 poster from the notice
  * board.
  *
- * Everything comes from the last "Veröffentlichen" run in the editor
+ * Everything comes from the last completed, approved generation in the editor
  * (app/monatsblatt/editor), so the page never shows a draft.
  */
 
@@ -30,8 +31,9 @@ export const metadata: Metadata = {
 };
 
 async function CurrentIssue() {
+  await connection();
   const [issue, liturgies] = await Promise.all([
-    fetchPublishedMonthly(),
+    fetchCurrentPublishedMonthly(),
     loadCachedLiturgyData(),
   ]);
   if (!issue) {

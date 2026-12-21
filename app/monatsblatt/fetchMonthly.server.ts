@@ -1,43 +1,43 @@
-"use server";
-
 import {
-  fetchCurrentPublishedMonthly,
   fetchMonthlyByName,
-  MonthlyRecord,
-  PublishedMonthly,
-} from "@/app/(domain)/monthly/monthly-repo";
-import { cacheLife } from "next/dist/server/use-cache/cache-life";
-import { cacheTag } from "next/dist/server/use-cache/cache-tag";
+  fetchCurrentPublishedMonthly,
+  type PublishedMonthly,
+} from "@/domain/monthly/monthly-repo";
+import { cacheLife, cacheTag } from "next/cache";
+import { resolveUserFromServer } from "@/app/(shared)/UserHandler";
+import { CpPersonCompetences } from "@/util/cockpit.generated";
+export type PrintProps = {
+  params: Promise<{ name: string }>;
+  searchParams: Promise<{ v?: string }>;
+};
 
-/**
- * Cached monthly lookup for the print route.
- *
- * With `cacheComponents`, uncached IO inside a page render gets aborted
- * during Next's prospective prerender pass (surfacing as PB SDK
- * "autocancelled" errors). Caching + tag-based invalidation is the repo's
- * pattern for PB reads on rendered pages; `upsertMonthly` revalidates the
- * "monthly" tag on every save, so the print route is always fresh when the
- * PDF job fetches it.
- */
-export async function fetchMonthlyForPrint(
-  name: string,
-): Promise<MonthlyRecord | undefined> {
-  "use cache";
-  cacheTag("monthly");
-  return await fetchMonthlyByName(name);
+// The render worker has no login. Each random read-only key is valid for one
+// saved revision and rotates when the issue is approved or edited.
+export async function fetchMonthlyForPrint(props: PrintProps) {
+  const [{ name }, { v }] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
+  const record = await fetchMonthlyByName(decodeURIComponent(name));
+  if (!record) return;
+  if (v !== undefined) {
+    if (!v || v !== record.draftVersion) return;
+  } else if (
+    !(await resolveUserFromServer())?.competences.includes(
+      CpPersonCompetences.WeeklyEditor,
+    )
+  )
+    return;
+  return { data: record.data, approved: !!record.approvedAt };
 }
 
-/**
- * Current issue for the public /monatsblatt page. Same cache tag, so
- * publishing an issue makes it appear immediately — plus a short lifetime,
- * because which issue is current also changes with the DATE, and no
- * revalidation fires for that.
- */
+// Secondary surfaces can cache briefly. The public Monatsblatt page itself
+// reads the last completed publication directly on every request.
 export async function fetchPublishedMonthly(): Promise<
   PublishedMonthly | undefined
 > {
   "use cache";
   cacheTag("monthly");
-  cacheLife("hours");
+  cacheLife({ stale: 0, revalidate: 30, expire: 60 });
   return await fetchCurrentPublishedMonthly();
 }

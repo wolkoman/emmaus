@@ -1,6 +1,6 @@
 # Newsletter
 
-Unter `/intern/newsletter` erlauben `weekly_editor` oder `newsletter_send` den Zugriff auf Entwürfe, Vorschau und Statistik. Nur ausdrücklich mit `newsletter_send` berechtigte Personen dürfen Testmails senden und den Versand starten oder fortsetzen. Nach der Zuweisung erneut anmelden. Der Monatsblatt-Editor öffnet diese Seite für die gespeicherte Ausgabe. Der bisherige BCC-Versand entfällt. Alte Versandmarkierungen bleiben wirksam.
+Unter `/intern/newsletter` erlauben `weekly_editor` oder `newsletter_send` den Zugriff auf Entwürfe, Vorschau und Statistik. Nur ausdrücklich mit `newsletter_send` berechtigte Personen dürfen Testmails senden und den Versand starten oder fortsetzen. Nach der Zuweisung erneut anmelden. Die Newsletterverwaltung ist unabhängig vom Freigabeprozess im Monatsblatt-Editor. Der bisherige BCC-Versand entfällt. Alte Versandmarkierungen bleiben wirksam.
 
 ## Ausgaben
 

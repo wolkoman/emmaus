@@ -1,4 +1,8 @@
-import { fetchMonthlyForPrint } from "@/app/monatsblatt/fetchMonthly.server";
+import { Watermark } from "@/app/monatsblatt/print/Watermark";
+import {
+  fetchMonthlyForPrint,
+  type PrintProps,
+} from "@/app/monatsblatt/fetchMonthly.server";
 import { EventsFlowProvider } from "@/app/monatsblatt/EventsFlow";
 import { LetterFlowProvider } from "@/app/monatsblatt/LetterFlow";
 import { letterSlotIds } from "@/app/monatsblatt/letter";
@@ -28,14 +32,12 @@ import "@fontsource/source-sans-3/700.css";
  * margin; the imposition (panel order, fold-in panel width) comes from
  * fold.ts.
  *
- * Must stay publicly reachable without auth: the render pod fetches it
- * anonymously. Content is announcements/events, i.e. public anyway.
+ * Anonymous print access requires a revision-specific read key.
  */
 
-async function PrintContent(props: { params: Promise<{ name: string }> }) {
-  const { name } = await props.params;
+async function PrintContent(props: PrintProps) {
   const [record, liturgies] = await Promise.all([
-    fetchMonthlyForPrint(decodeURIComponent(name)),
+    fetchMonthlyForPrint(props),
     loadCachedLiturgyData(),
   ]);
   if (!record) notFound();
@@ -61,6 +63,7 @@ async function PrintContent(props: { params: Promise<{ name: string }> }) {
           {SHEETS.map((sheet, i) => (
             <div
               key={sheet.label}
+              data-monthly-sheet={record.approved ? "approved" : "draft"}
               style={{
                 width: `${SHEET_WIDTH_MM}mm`,
                 height: `${SHEET_HEIGHT_MM}mm`,
@@ -68,8 +71,10 @@ async function PrintContent(props: { params: Promise<{ name: string }> }) {
                 // would add a blank third PDF page.
                 breakAfter: i < SHEETS.length - 1 ? "page" : undefined,
                 overflow: "hidden",
+                position: "relative",
               }}
             >
+              {!record.approved && <Watermark />}
               <FlyerSheet sheet={sheet} data={data} liturgies={liturgies} />
             </div>
           ))}
@@ -79,14 +84,12 @@ async function PrintContent(props: { params: Promise<{ name: string }> }) {
   );
 }
 
-export default function MonthlyPrintPage(props: {
-  params: Promise<{ name: string }>;
-}) {
+export default function MonthlyPrintPage(props: PrintProps) {
   // cacheComponents requires uncached data inside <Suspense>. The render job
   // waits for network idle + document.fonts.ready, so streaming is fine.
   return (
     <Suspense fallback={null}>
-      <PrintContent params={props.params} />
+      <PrintContent {...props} />
     </Suspense>
   );
 }

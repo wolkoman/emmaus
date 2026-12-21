@@ -1,6 +1,10 @@
 import { EventsFlowProvider } from "@/app/monatsblatt/EventsFlow";
 import { PosterSheet } from "@/app/monatsblatt/PosterSheet";
-import { fetchMonthlyForPrint } from "@/app/monatsblatt/fetchMonthly.server";
+import { Watermark } from "@/app/monatsblatt/print/Watermark";
+import {
+  fetchMonthlyForPrint,
+  type PrintProps,
+} from "@/app/monatsblatt/fetchMonthly.server";
 import { MonthlyData } from "@/app/monatsblatt/editor/store";
 import {
   POSTER_HEIGHT_MM,
@@ -23,16 +27,12 @@ import "@fontsource/source-sans-3/700.css";
  * (docs/pdf-render-jobs.md). Content and tiles are shared with the flyer; only
  * the poster placements decide what is shown where (app/monatsblatt/poster.ts).
  *
- * Must stay publicly reachable without auth: the render pod fetches it
- * anonymously.
+ * Anonymous print access requires a revision-specific read key.
  */
 
-async function PosterPrintContent(props: {
-  params: Promise<{ name: string }>;
-}) {
-  const { name } = await props.params;
+async function PosterPrintContent(props: PrintProps) {
   const [record, liturgies] = await Promise.all([
-    fetchMonthlyForPrint(decodeURIComponent(name)),
+    fetchMonthlyForPrint(props),
     loadCachedLiturgyData(),
   ]);
   if (!record) notFound();
@@ -52,12 +52,15 @@ async function PosterPrintContent(props: {
         slotIds={posterEventsSlotIds()}
       >
         <div
+          data-monthly-sheet={record.approved ? "approved" : "draft"}
           style={{
             width: `${POSTER_WIDTH_MM}mm`,
             height: `${POSTER_HEIGHT_MM}mm`,
             overflow: "hidden",
+            position: "relative",
           }}
         >
+          {!record.approved && <Watermark />}
           <PosterSheet
             data={data}
             liturgies={liturgies}
@@ -69,13 +72,11 @@ async function PosterPrintContent(props: {
   );
 }
 
-export default function MonthlyPosterPrintPage(props: {
-  params: Promise<{ name: string }>;
-}) {
+export default function MonthlyPosterPrintPage(props: PrintProps) {
   // cacheComponents requires uncached data inside <Suspense>.
   return (
     <Suspense fallback={null}>
-      <PosterPrintContent params={props.params} />
+      <PosterPrintContent {...props} />
     </Suspense>
   );
 }

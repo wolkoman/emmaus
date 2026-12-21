@@ -6,6 +6,34 @@ flyer, later possibly the Wochenblatt). The Next.js app on Vercel spawns a
 headless Chromium and uploads the PDF into Pocketbase. Nothing runs while
 idle — zero standing RAM cost on the cluster.
 
+## Monatsblatt approval
+
+Saving an unapproved issue only writes the draft. The PDF menu can render a
+watermarked copy of a saved draft. The public page reads only `publishedData`
+and the matching links of approved, published issues in the active period.
+The migration preserves issues published before approvals were introduced.
+
+“Freigabe ansuchen” saves the draft and, after confirmation, sends one
+transactional message to the parish priest's active PocketBase person record.
+The secret in the URL fragment authorizes review of that issue for seven
+days. Only its hash is stored. Viewing the preview never approves an issue.
+The approval action checks the secret, expiry and viewed revision in a
+transaction. It consumes the secret and rotates the read-only print key.
+Later edits retain the approval.
+
+Approval and subsequent saves start the complete set of render jobs.
+`monthly.pb.js` checks the current revision when registering the jobs.
+The PocketBase render hook publishes the content and links together once
+every PDF is available, even after the browser is closed. If a render fails,
+save again to retry. An older batch cannot replace a newer save.
+
+Deploy the PocketBase hooks and migration `1729503300_monthly_approval.js`
+before using the new editor. Configure the public site URL for both the
+email and the renderer. Use an isolated test database and a mock mail
+transport for local tests. The disposable PocketBase test in
+`scripts/test-monthly-approval.ts` uses loopback port 18099 with the same
+container setup as the newsletter integration test.
+
 ## Architecture
 
 ```
