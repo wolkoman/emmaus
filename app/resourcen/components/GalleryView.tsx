@@ -2,7 +2,6 @@ import { FileInfo, Folder } from "@/app/(shared)/ResourceAPI";
 import { AppPageTitle } from "@/components/intern/AppPageTitle";
 import React, { Suspense } from "react";
 import { BaseGallery } from "./BaseGallery";
-import { GalleryInfo } from "./GalleryInfo";
 import { RenameFolderDialog } from "./RenameFolderDialog";
 import { ShareableGallery } from "./ShareableGallery";
 
@@ -24,7 +23,7 @@ export function GalleryView({
   expiration,
 }: GalleryViewProps) {
   return (
-    <div className="mx-auto flex max-w-7xl flex-col px-4 py-8">
+    <div className="mx-auto flex max-w-7xl flex-col px-4 py-5">
       <AppPageTitle>
         <span className="flex min-w-0 items-center gap-2">
           <Suspense fallback={<Shadow>Kirchenevent 2025</Shadow>}>
@@ -38,46 +37,24 @@ export function GalleryView({
         </span>
       </AppPageTitle>
 
-      {showInfo && (
-        <Suspense
-          fallback={
-            <div className="mb-6 h-32 animate-pulse rounded-md border border-black/10 bg-black/5" />
-          }
-        >
-          {folderPromise.then((folder) => (
-            <GalleryInfo folder={folder} expiration={expiration} />
-          ))}
-        </Suspense>
-      )}
-
       {createShareables ? (
-        <Suspense
-          fallback={
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              {Array.from({ length: 10 }).map((_, i) => (
-                <PhotoSkeleton key={i} />
-              ))}
-            </div>
-          }
-        >
+        <Suspense fallback={<GallerySkeleton />}>
           <ShareableGallery
             folderPromise={folderPromise}
             filesPromise={filesPromise}
+            showInfo={showInfo}
           />
         </Suspense>
       ) : (
-        <Suspense
-          fallback={
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              {Array.from({ length: 10 }).map((_, i) => (
-                <PhotoSkeleton key={i} />
-              ))}
-            </div>
-          }
-        >
+        <Suspense fallback={<GallerySkeleton />}>
           {Promise.all([folderPromise, filesPromise]).then(
             ([folder, files]) => (
-              <BaseGallery folder={folder} files={files} />
+              <BaseGallery
+                folder={folder}
+                files={files}
+                showInfo={showInfo}
+                expiration={expiration}
+              />
             ),
           )}
         </Suspense>
@@ -94,8 +71,12 @@ function Shadow(props: { children: React.ReactNode }) {
   );
 }
 
-function PhotoSkeleton() {
+function GallerySkeleton() {
   return (
-    <div className="min-h-[180px] animate-pulse rounded-md border border-black/10 bg-black/5 bg-cover bg-center" />
+    <div className="mt-8 grid grid-cols-2 gap-1 lg:grid-cols-4">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="h-[180px] animate-pulse bg-black/5" />
+      ))}
+    </div>
   );
 }

@@ -107,12 +107,19 @@ export function AppSegmented<T extends string | number>(props: {
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
+  /** Small and without a frame, for a setting beside the content. */
+  quiet?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={props.label}
-      className="flex flex-wrap rounded-md border border-neutral-200 bg-white p-0.5 text-sm"
+      className={cn(
+        "flex flex-wrap",
+        props.quiet
+          ? "-mx-2 text-xs"
+          : "rounded-md border border-neutral-200 bg-white p-0.5 text-sm",
+      )}
     >
       {props.options.map((option) => (
         <button
@@ -122,10 +129,15 @@ export function AppSegmented<T extends string | number>(props: {
           aria-checked={props.value === option.value}
           disabled={props.disabled}
           className={cn(
-            "rounded-sm px-2.5 py-0.5 disabled:opacity-50",
-            props.value === option.value
-              ? "bg-neutral-900 text-white"
-              : "hover:bg-black/5",
+            "rounded-sm disabled:opacity-50",
+            props.quiet ? "px-2 py-1" : "px-2.5 py-0.5",
+            props.quiet
+              ? props.value === option.value
+                ? "font-semibold text-black"
+                : "text-black/60 hover:text-black"
+              : props.value === option.value
+                ? "bg-neutral-900 text-white"
+                : "hover:bg-black/5",
           )}
           onClick={() => props.onChange(option.value)}
         >

@@ -10,11 +10,13 @@ import { BaseGallery } from "./BaseGallery";
 interface ShareableGalleryProps {
   folderPromise: Promise<Folder>;
   filesPromise: Promise<FileInfo[]>;
+  showInfo?: boolean;
 }
 
 export function ShareableGallery({
   folderPromise,
   filesPromise,
+  showInfo,
 }: ShareableGalleryProps) {
   const folder = use(folderPromise);
   const files = use(filesPromise);
@@ -174,6 +176,7 @@ export function ShareableGallery({
       <BaseGallery
         folder={folder}
         files={files}
+        showInfo={showInfo}
         selection={{
           enabled: isSelectionMode,
           selected: selectedPhotos,

@@ -11,7 +11,8 @@ export interface JustifiedTile<T> {
 
 interface JustifiedOptions {
   gap?: number;
-  targetRowHeight?: number;
+  /** Row height to aim for, given the container's width. */
+  targetRowHeight: (containerWidth: number) => number;
 }
 
 function computeRows<T extends { aspectRatio: number }>(
@@ -29,7 +30,7 @@ function computeRows<T extends { aspectRatio: number }>(
     const gaps = gap * (current.length - 1);
     const rowHeight = stretch
       ? (containerWidth - gaps) / aspectSum
-      : targetRowHeight;
+      : Math.min(targetRowHeight, rows.at(-1)?.[0].height ?? Infinity);
     rows.push(
       current.map((c) => ({
         item: c.item,
@@ -54,7 +55,7 @@ function computeRows<T extends { aspectRatio: number }>(
     }
   });
 
-  // Trailing row keeps the target height instead of stretching to full width.
+  // Trailing row isn't stretched to full width, but as high as the row above.
   flush(false);
 
   return rows;
@@ -62,15 +63,13 @@ function computeRows<T extends { aspectRatio: number }>(
 
 export function useJustifiedLayout<T extends { aspectRatio: number }>(
   items: T[],
-  options?: JustifiedOptions,
+  options: JustifiedOptions,
 ): {
   containerRef: RefObject<HTMLDivElement | null>;
   rows: JustifiedTile<T>[][];
   gap: number;
-  targetRowHeight: number;
 } {
-  const gap = options?.gap ?? 8;
-  const targetRowHeight = options?.targetRowHeight ?? 220;
+  const gap = options.gap ?? 8;
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -89,7 +88,10 @@ export function useJustifiedLayout<T extends { aspectRatio: number }>(
     return () => observer.disconnect();
   }, []);
 
-  const rows = width > 0 ? computeRows(items, width, gap, targetRowHeight) : [];
+  const rows =
+    width > 0
+      ? computeRows(items, width, gap, options.targetRowHeight(width))
+      : [];
 
-  return { containerRef, rows, gap, targetRowHeight };
+  return { containerRef, rows, gap };
 }
