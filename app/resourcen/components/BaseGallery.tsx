@@ -55,7 +55,7 @@ export function BaseGallery(props: {
 
   return (
     <>
-      <div className="mb-2 flex items-baseline justify-between gap-4">
+      <div className="mb-2 flex items-baseline justify-between gap-4 max-sm:px-2">
         {props.showInfo && (
           <GalleryInfo folder={props.folder} expiration={props.expiration} />
         )}

@@ -172,7 +172,7 @@ export function ShareableGallery({
 
   return (
     <>
-      {controls}
+      <div className="max-sm:px-2">{controls}</div>
       <BaseGallery
         folder={folder}
         files={files}

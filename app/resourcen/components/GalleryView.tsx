@@ -23,7 +23,7 @@ export function GalleryView({
   expiration,
 }: GalleryViewProps) {
   return (
-    <div className="mx-auto flex max-w-7xl flex-col px-4 py-5">
+    <div className="mx-auto flex max-w-7xl flex-col px-1 py-3 sm:px-4 sm:py-5">
       <AppPageTitle>
         <span className="flex min-w-0 items-center gap-2">
           <Suspense fallback={<Shadow>Kirchenevent 2025</Shadow>}>
