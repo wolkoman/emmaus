@@ -1,69 +1,41 @@
-import {
-  FileInfo,
-  Folder,
-  getFiles,
-  getFolders,
-} from "@/app/(shared)/ResourceAPI";
 import { GalleryView } from "@/app/resourcen/components/GalleryView";
 import { Links } from "@/app/(shared)/Links";
 import { AppShell } from "@/components/intern/AppShell";
-import { fetchOneSharedLink } from "@/domain/forms/forms-repo";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getSharedGallery, sharePreview } from "./sharedGallery";
 
-export default async function SharedResourcePage(props: {
-  params: Promise<{ shareId: string }>;
-}) {
-  const { folder, files, expiration } = await getSharedFolderAndFiles(props);
-  const folderPromise = Promise.resolve(folder);
-  const filesPromise = Promise.resolve(files);
+type SharedProps = { params: Promise<{ shareId: string }> };
+
+/** For browsers; link-preview bots get `preview/route.ts` instead. */
+export async function generateMetadata(props: SharedProps): Promise<Metadata> {
+  const gallery = await getSharedGallery((await props.params).shareId);
+  // Only people with the link should find the photos, not search engines.
+  const robots = { index: false, follow: false };
+  if (!gallery) return { title: "Geteilte Fotos | Emmaus", robots };
+
+  const { title, description, image } = sharePreview(gallery);
+  return {
+    title: `${title} | Emmaus`,
+    description,
+    robots,
+    openGraph: { title, description, images: image },
+  };
+}
+
+export default async function SharedResourcePage(props: SharedProps) {
+  const gallery = await getSharedGallery((await props.params).shareId);
+  if (!gallery) notFound();
 
   return (
     // Opened by people without an account: no sidebar, logo leads home.
     <AppShell title="Geteilte Fotos" backHref={Links.Hauptseite}>
       <GalleryView
-        folderPromise={folderPromise}
-        filesPromise={filesPromise}
+        folderPromise={Promise.resolve(gallery.folder)}
+        filesPromise={Promise.resolve(gallery.files)}
         showInfo={true}
-        expiration={expiration}
+        expiration={gallery.expiration}
       />
     </AppShell>
   );
-}
-
-async function getSharedFolderAndFiles(props: {
-  params: Promise<{ shareId: string }>;
-}): Promise<{ folder: Folder; files: FileInfo[]; expiration: string }> {
-  const { shareId } = await props.params;
-
-  const sharedLink = await fetchOneSharedLink(shareId);
-
-  if (!sharedLink) {
-    notFound();
-  }
-
-  const expirationDate = new Date(sharedLink.expiration);
-  const now = new Date();
-  if (now > expirationDate) {
-    notFound();
-  }
-
-  const folders = await getFolders();
-  const folder = folders.find((folder) => folder.id === sharedLink.folder);
-  if (!folder) {
-    notFound();
-  }
-
-  const allFiles = await getFiles(folder.id);
-  const sharedPhotoIds = new Set(
-    sharedLink.ids.map((idObj) => idObj.value as string),
-  );
-  const sharedFiles = allFiles.filter((file) =>
-    sharedPhotoIds.has(file.filename),
-  );
-
-  return {
-    folder,
-    files: sharedFiles,
-    expiration: sharedLink.expiration,
-  };
 }

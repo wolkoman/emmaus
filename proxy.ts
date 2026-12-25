@@ -38,8 +38,11 @@ function decode(segment: string): string {
 const PREVIEW_CRAWLER =
   /facebookexternalhit|facebot|whatsapp|telegrambot|signal|twitterbot|slackbot|discordbot|linkedinbot|googlebot|bingbot/i;
 
+const isPreviewCrawler = (request: NextRequest) =>
+  PREVIEW_CRAWLER.test(request.headers.get("user-agent") ?? "");
+
 function liveTarget(request: NextRequest): string {
-  if (PREVIEW_CRAWLER.test(request.headers.get("user-agent") ?? "")) {
+  if (isPreviewCrawler(request)) {
     return carloPath("de");
   }
   return carloPath(liveLangFor(request.headers.get("accept-language")));
@@ -66,6 +69,13 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
+  // Shared galleries: og tags must be in the head for WhatsApp (see preview/route.ts).
+  if (pathname.startsWith("/resourcen/shared/") && isPreviewCrawler(request)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `${pathname}/preview`;
+    return NextResponse.rewrite(url);
+  }
+
   const target = legacyArticleTarget(pathname);
   if (target) {
     const url = request.nextUrl.clone();
@@ -77,5 +87,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/internal/:path*", "/artikel/:slug", "/carlo", "/live"],
+  matcher: [
+    "/api/internal/:path*",
+    "/artikel/:slug",
+    "/carlo",
+    "/live",
+    "/resourcen/shared/:shareId",
+  ],
 };

@@ -37,7 +37,9 @@
   their hits a full render and used up the Vercel Hobby CPU quota. Cost:
   pages whose `generateMetadata` depends on the URL (articles, `/[slug]`,
   videos) only have their og tags in the body, so shared previews may lack
-  title and image.
+  title and image. Shared galleries (`/resourcen/shared/<id>`) avoid this:
+  `proxy.ts` sends preview bots to `preview/route.ts`, a small page with only
+  the og tags.
 - `bun add` on Manuel's machine writes the StepSecurity proxy URL into every
   `bun.lock` entry; Vercel can't reach it (401) and the deploy fails. After
   adding packages, replace those URLs with `""` (default registry) before

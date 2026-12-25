@@ -8,6 +8,10 @@ const config = {
   // Without this, Next blocks cross-origin requests to dev assets and the
   // page never hydrates (data-print-waiting persists, renders time out).
   allowedDevOrigins: ["*.ngrok-free.app"],
+  // Only for the preview image of shared galleries (resourcen/shared).
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "api.emmaus.wien" }],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "5mb",
