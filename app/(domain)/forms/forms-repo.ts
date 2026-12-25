@@ -90,15 +90,23 @@ export async function activateNewsletterSubscription(
 
 // ---- shared_links ----
 
-function toCpSharedLink(s: SharedLinksResponse): CpSharedLinks {
+/** `cover`: the entry of `ids` whose photo link previews show. */
+type SharedLinkId = { value: string; cover?: boolean };
+type SharedLink = CpSharedLinks & { cover?: string };
+
+const sharedLinkIds = (s: SharedLinksResponse) =>
+  (Array.isArray(s.ids) ? s.ids : []) as SharedLinkId[];
+
+function toCpSharedLink(s: SharedLinksResponse): SharedLink {
   return {
+    cover: sharedLinkIds(s).find((id) => id.cover)?.value,
     __collectionName: "shared_links",
     _id: exposedId(s),
     _created: 0,
     _modified: 0,
     expiration: s.expiration,
     folder: s.folder,
-    ids: (Array.isArray(s.ids) ? s.ids : []) as CpSharedLinksIds[],
+    ids: sharedLinkIds(s) as CpSharedLinksIds[],
   };
 }
 
@@ -112,21 +120,44 @@ export async function createSharedLink(data: {
   return toCpSharedLink(rec as SharedLinksResponse);
 }
 
-export async function fetchOneSharedLink(
+async function findSharedLink(
   id: string,
-): Promise<CpSharedLinks | undefined> {
+): Promise<SharedLinksResponse | undefined> {
   const client = await pb();
   try {
-    const rec = await client
+    return await client
       .collection("shared_links")
       .getFirstListItem(
         client.filter("cockpit_id = {:id} || id = {:id}", { id }),
       );
-    return toCpSharedLink(rec);
   } catch (err) {
     if (isNotFound(err)) return undefined;
     throw err;
   }
+}
+
+export async function fetchOneSharedLink(
+  id: string,
+): Promise<SharedLink | undefined> {
+  const rec = await findSharedLink(id);
+  return rec && toCpSharedLink(rec);
+}
+
+export async function setSharedLinkCover(
+  id: string,
+  filename: string,
+): Promise<void> {
+  const rec = await findSharedLink(id);
+  const ids = rec ? sharedLinkIds(rec) : [];
+  if (!rec || !ids.some((entry) => entry.value === filename)) {
+    throw new Error("Photo is not part of this shared link");
+  }
+  const client = await pb();
+  await client.collection("shared_links").update(rec.id, {
+    ids: ids.map(({ value }) =>
+      value === filename ? { value, cover: true } : { value },
+    ),
+  });
 }
 
 // ---- alpha_registrations ----

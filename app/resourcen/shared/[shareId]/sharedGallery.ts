@@ -5,6 +5,7 @@ import {
   getFiles,
   getFolders,
 } from "@/app/(shared)/ResourceAPI";
+import { previewCover } from "@/app/resourcen/previewCover";
 import { fetchOneSharedLink } from "@/domain/forms/forms-repo";
 import React from "react";
 
@@ -12,6 +13,8 @@ export type SharedGallery = {
   folder: Folder;
   files: FileInfo[];
   expiration: string;
+  /** Filename of the chosen preview photo, if one was chosen. */
+  cover?: string;
 };
 
 /** The photos behind a share link; undefined if it is unknown or expired. */
@@ -34,17 +37,19 @@ export const getSharedGallery = React.cache(async function getSharedGallery(
     sharedPhotoIds.has(file.filename),
   );
 
-  return { folder, files, expiration: sharedLink.expiration };
+  return {
+    folder,
+    files,
+    expiration: sharedLink.expiration,
+    cover: sharedLink.cover,
+  };
 });
 
 const PREVIEW_WIDTH = 1200;
 
 /** Title, text and image for link previews (WhatsApp etc.). */
-export function sharePreview({ folder, files }: SharedGallery) {
-  // Previews are cropped to landscape, which cuts heads off portrait photos.
-  const cover =
-    files.find((f) => f.width && f.height && f.width / f.height >= 1.2) ??
-    files[0];
+export function sharePreview({ folder, files, cover: chosen }: SharedGallery) {
+  const cover = previewCover(files, chosen);
   const count = files.length === 1 ? "1 Foto" : `${files.length} Fotos`;
 
   return {

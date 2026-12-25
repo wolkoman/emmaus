@@ -6,6 +6,7 @@ import { CheckCheck, Share2, X } from "lucide-react";
 import { use, useState } from "react";
 import { createShareLink } from "../actions/createShareLink";
 import { BaseGallery } from "./BaseGallery";
+import { ShareCoverDialog } from "./ShareCoverDialog";
 
 interface ShareableGalleryProps {
   folderPromise: Promise<Folder>;
@@ -22,7 +23,11 @@ export function ShareableGallery({
   const files = use(filesPromise);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState<Set<string>>(new Set());
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [share, setShare] = useState<{
+    id: string;
+    url: string;
+    files: FileInfo[];
+  } | null>(null);
   const [isCreatingLink, setIsCreatingLink] = useState(false);
 
   const togglePhotoSelection = (filename: string) => {
@@ -42,7 +47,11 @@ export function ShareableGallery({
     try {
       const photoIds = Array.from(selectedPhotos);
       const result = await createShareLink(folder.id, photoIds);
-      setShareUrl(result.shareUrl);
+      setShare({
+        id: result.shareId,
+        url: result.shareUrl,
+        files: files.filter((file) => selectedPhotos.has(file.filename)),
+      });
       setIsSelectionMode(false);
       setSelectedPhotos(new Set());
     } catch (error) {
@@ -69,7 +78,7 @@ export function ShareableGallery({
   const controls = (
     <>
       {/* Header with Share Button */}
-      {!isSelectionMode && !shareUrl && (
+      {!isSelectionMode && !share && (
         <div className="mb-4">
           <Button
             onClick={() => setIsSelectionMode(true)}
@@ -131,7 +140,7 @@ export function ShareableGallery({
       )}
 
       {/* Share Link Display */}
-      {shareUrl && (
+      {share && (
         <div className="mb-4 rounded-md border border-green-500 bg-green-50 p-4">
           <p className="mb-2 text-sm font-semibold text-green-900">
             Link erfolgreich erstellt!
@@ -139,13 +148,13 @@ export function ShareableGallery({
           <div className="flex gap-2">
             <input
               type="text"
-              value={shareUrl}
+              value={share.url}
               readOnly
               className="flex-1 rounded-md border border-green-300 bg-white px-3 py-2 text-sm"
             />
             <Button
               onClick={() => {
-                navigator.clipboard.writeText(shareUrl);
+                navigator.clipboard.writeText(share.url);
                 alert("Link kopiert!");
               }}
               variant="outline"
@@ -157,14 +166,12 @@ export function ShareableGallery({
           <p className="mt-2 text-xs text-green-700">
             Dieser Link ist 30 Tage gültig.
           </p>
-          <Button
-            onClick={() => setShareUrl(null)}
-            variant="ghost"
-            size="sm"
-            className="mt-2"
-          >
-            Neuen Link erstellen
-          </Button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <ShareCoverDialog shareId={share.id} files={share.files} />
+            <Button onClick={() => setShare(null)} variant="ghost" size="sm">
+              Neuen Link erstellen
+            </Button>
+          </div>
         </div>
       )}
     </>
